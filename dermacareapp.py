@@ -32,7 +32,7 @@ PROMPT = ChatPromptTemplate.from_messages([
      "rule out a problem. If the question is not about skin health, politely "
      "say you can only help with skin-related topics."),
     ("human", "Classifier results:\n{results}\n\nQuestion: {question}"),
-]),
+])
 DISCLAIMER = ("Educational prototype, not a medical device. It cannot diagnose. "
               "Please see a dermatologist for any skin concern.")
 
