@@ -232,44 +232,30 @@ def evaluate_otc_guidance(
     warning_signs: Sequence[str],
     confirmed_safe: bool,
     confidence_threshold: float = 0.60,
+    lang: str = "en",
 ) -> dict[str, str]:
     """Determine conservative, rule-based OTC guidance status and message."""
+    from i18n import otc_message, t, warning_label
+
     if not photo_results or not ranked_combined:
-        return {"level": "info", "message": "Upload a photo and select symptoms to evaluate guidance."}
+        return {"level": "info", "message": t(lang, "otc_empty")}
 
     if warning_signs:
         urgent = "breathing difficulty" in warning_signs or "blisters in mouth or eyes" in warning_signs
         if urgent:
-            return {
-                "level": "error",
-                "message": (
-                    "You reported urgent warning signs. Please seek immediate medical care "
-                    "or visit an emergency department."
-                ),
-            }
-        return {
-            "level": "error",
-            "message": (
-                f"You reported warning signs ({', '.join(warning_signs)}). "
-                "Please see a doctor rather than relying on over-the-counter care."
-            ),
-        }
+            return {"level": "error", "message": t(lang, "otc_urgent")}
+        sign_labels = ", ".join(warning_label(s, lang) for s in warning_signs)
+        return {"level": "error", "message": t(lang, "otc_warn_signs", signs=sign_labels)}
 
     if not confirmed_safe:
-        return {
-            "level": "info",
-            "message": "Confirm the safety checklist above to see whether general OTC care may apply.",
-        }
+        return {"level": "info", "message": t(lang, "otc_confirm_prompt")}
 
     top_photo_id, top_photo_prob = max(photo_results, key=lambda item: item[1])
     top_combined_id = ranked_combined[0][0]
-    top_label = format_class_name(top_combined_id)
+    top_label = format_class_name(top_combined_id, lang)
 
     if top_combined_id not in OTC:
-        return {
-            "level": "warning",
-            "message": f"No OTC suggestion is provided for {top_label}. Please see a dermatologist.",
-        }
+        return {"level": "warning", "message": t(lang, "otc_not_listed", label=top_label)}
 
     if (
         top_combined_id != top_photo_id
@@ -278,19 +264,11 @@ def evaluate_otc_guidance(
     ):
         return {
             "level": "warning",
-            "message": (
-                "The photo and symptoms do not agree strongly enough (below the "
-                f"{confidence_threshold:.0%} confidence threshold or fewer than 2 matching symptoms). "
-                "Please ask a doctor or pharmacist."
-            ),
+            "message": t(lang, "otc_disagree", threshold=confidence_threshold),
         }
 
-    return {
-        "level": "success",
-        "message": (
-            f"If a clinician confirms this is {top_label}: {OTC[top_combined_id]}"
-        ),
-    }
+    advice = otc_message(top_combined_id, lang) or OTC[top_combined_id]
+    return {"level": "success", "message": t(lang, "otc_ok", label=top_label, advice=advice)}
 
 
 def transcribe_audio(client, audio_bytes: bytes) -> str:
