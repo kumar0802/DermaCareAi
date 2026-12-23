@@ -1,7 +1,9 @@
-matplotlib
-numpy
 streamlit
+tensorflow==2.22.0
+numpy
+pandas
 pillow
-opencv-python-headless
-tensorflow
-scikit-learn
+python-dotenv
+langchain-core
+langchain-groq
+groq
