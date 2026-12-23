@@ -14,23 +14,19 @@ from dotenv import load_dotenv
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_groq import ChatGroq
 from PIL import Image, ImageOps
+from symptoms import symptom_section
 
 BASE = Path(__file__).resolve().parent
 load_dotenv(BASE / ".env")
 
 PROMPT = ChatPromptTemplate.from_messages([
     ("system",
-     "You are a skin health information assistant. You give general, "
-     "educational information about skin conditions based on the results of "
-     "an image classifier. The classifier is often wrong and you cannot see "
-     "the photo, so treat its results as possibilities, not a diagnosis. "
-     "Never confirm a diagnosis and never suggest medicines or doses. "
-     "Use simple language. First answer the user's question, then briefly "
-     "give: what the top condition generally is, general gentle skin care, "
-     "warning signs that need urgent care, and advice to see a "
-     "dermatologist. If the top result is Unknown Normal, say this does not "
-     "rule out a problem. If the question is not about skin health, politely "
-     "say you can only help with skin-related topics."),
+     "You explain the output of an educational skin image classifier that is "
+     "often wrong, and you cannot see the photo. Never confirm a diagnosis and "
+     "never suggest medicines or doses. In simple language, give: what the top "
+     "condition generally is, general gentle skin care, warning signs that need "
+     "urgent care, and advice to see a dermatologist. If the top result is "
+     "Unknown Normal, say this does not rule out a problem."),
     ("human", "Classifier results:\n{results}\n\nQuestion: {question}"),
 ])
 DISCLAIMER = ("Educational prototype, not a medical device. It cannot diagnose. "
@@ -84,7 +80,8 @@ with tab_predict:
         left, right = st.columns(2)
         left.image(image, width="stretch")
         with right:
-            results = predict(model, classes, image, top_k)
+            all_results = predict(model, classes, image, len(classes))
+            results = all_results[:top_k]
             name, prob = results[0]
             st.subheader(name)
             st.metric("Confidence", f"{prob:.1%}")
@@ -100,9 +97,11 @@ with tab_predict:
                 else:
                     try:
                         with st.spinner("Asking the LLM..."):
-                            st.markdown(explain(results, question))
+                            found = st.session_state.get(f"sym_{file.file_id}", [])
+                            st.markdown(explain(results, f"{question} My symptoms: {found}"))
                     except Exception as e:
                         st.error(f"LLM request failed: {e}")
+        symptom_section(all_results, file.file_id)
 
 with tab_perf:
     path = BASE / "metrics.json"
