@@ -1,4 +1,4 @@
-"""DermaCare AI: Bilingual Streamlit app (English & Hindi).
+"""DermaCare AI: Multilingual Streamlit app (English, Hindi, Bengali, Marathi & Tamil).
 
 Combines an EfficientNet classifier, balanced symptom-context matching,
 optional Grad-CAM heatmaps, and Groq-powered plain-language explanations.
@@ -70,21 +70,31 @@ SYSTEM_PROMPT = (
     "LANGUAGE INSTRUCTION: {lang_instruction}"
 )
 
+# Collapsed sidebar by default so mobile users get a full-screen landing page
 st.set_page_config(
     page_title="DermaCare AI",
     page_icon="🩺",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
 )
 
-# Light, theme-safe visual polish with crisp Devanagari font support for Hindi.
+# Theme-safe visual polish + crisp Indic font support (Hindi, Marathi, Bengali, Tamil)
 st.markdown(
     """
     <style>
       html, body, [class*="css"] {
-        font-family: "Inter", "Noto Sans Devanagari", "Segoe UI", system-ui, sans-serif;
+        font-family: "Inter", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Tamil", "Segoe UI", system-ui, sans-serif;
       }
       .block-container { padding-top: 1.5rem; padding-bottom: 2.5rem; max-width: 1180px; }
+      .dc-hero {
+        padding: 1.35rem 1.1rem;
+        border-radius: 16px;
+        border: 1px solid rgba(128, 128, 128, 0.25);
+        margin-bottom: 1rem;
+        text-align: center;
+      }
+      .dc-hero h1 { font-size: clamp(1.6rem, 5vw, 2.3rem); margin-bottom: 0.4rem; }
+      .dc-hero p  { font-size: clamp(0.95rem, 3vw, 1.05rem); opacity: 0.85; margin: 0; }
       .dc-step {
         display: inline-block;
         font-size: 0.78rem;
@@ -109,6 +119,19 @@ st.markdown(
       .dc-badge-high { background: rgba(34, 197, 94, 0.16); color: #16a34a; border: 1px solid rgba(34, 197, 94, 0.35); }
       .dc-badge-mid  { background: rgba(245, 158, 11, 0.16); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.35); }
       .dc-badge-low  { background: rgba(239, 68, 68, 0.16); color: #dc2626; border: 1px solid rgba(239, 68, 68, 0.35); }
+
+      @media (max-width: 640px) {
+        .block-container {
+          padding-top: 1rem;
+          padding-left: 0.9rem;
+          padding-right: 0.9rem;
+          padding-bottom: 2rem;
+        }
+        .stButton > button, .stDownloadButton > button {
+          min-height: 2.9rem;
+          font-size: 1rem;
+        }
+      }
     </style>
     """,
     unsafe_allow_html=True,
@@ -290,18 +313,68 @@ def _confidence_badge(prob: float, threshold: float, lang: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Sidebar (Language switcher first for immediate discoverability)
+# Mobile-friendly Landing Page
+# ---------------------------------------------------------------------------
+if "started" not in st.session_state:
+    st.session_state["started"] = False
+if "ui_lang" not in st.session_state:
+    st.session_state["ui_lang"] = "en"
+
+if not st.session_state["started"]:
+    lang = st.selectbox(
+        "Language / भाषा / ভাষা / मराठी / தமிழ்",
+        options=list(LANGUAGES.keys()),
+        format_func=lambda code: LANGUAGES[code],
+        key="ui_lang",
+    )
+
+    st.markdown(
+        f"""
+        <div class="dc-hero">
+          <h1>🩺 DermaCare AI</h1>
+          <p>{t(lang, "subtitle")}</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    with st.container(border=True):
+        st.markdown(f"**{t(lang, 'landing_how_title')}**")
+        st.markdown(
+            f"1. **{t(lang, 'step1_title')}**  \n"
+            f"2. **{t(lang, 'step2_title')}**  \n"
+            f"3. **{t(lang, 'step3_title')}**"
+        )
+
+    st.warning(t(lang, "disclaimer"))
+
+    if st.button(
+        t(lang, "landing_start_btn"),
+        type="primary",
+        width="stretch",
+    ):
+        st.session_state["started"] = True
+        st.rerun()
+
+    st.stop()
+
+
+# ---------------------------------------------------------------------------
+# Sidebar (Language selector + power-user settings)
 # ---------------------------------------------------------------------------
 with st.sidebar:
     st.title("🩺 DermaCare AI")
-    lang = st.radio(
-        t("en", "lang_label"),
+    lang = st.selectbox(
+        t(st.session_state["ui_lang"], "lang_label"),
         options=list(LANGUAGES.keys()),
         format_func=lambda code: LANGUAGES[code],
-        horizontal=True,
         key="ui_lang",
     )
     st.caption(t(lang, "sidebar_caption"))
+
+    if st.button("← Home", width="stretch"):
+        st.session_state["started"] = False
+        st.rerun()
 
     st.divider()
     st.subheader(t(lang, "sidebar_settings"))
@@ -505,6 +578,7 @@ with tab_predict:
                     t(lang, "extract_btn"),
                     key=f"find_{file_key}",
                     disabled=not (typed or spoken),
+                    width="stretch",
                 ):
                     try:
                         with st.spinner(t(lang, "extract_spinner")):
@@ -552,6 +626,8 @@ with tab_predict:
         # ---------------------------------------------------------------
         # Step 3: Safe guidance, AI explanation & Doctor visit summary
         # ---------------------------------------------------------------
+        combined_notes = "\n".join(part for part in [typed.strip(), spoken.strip()] if part)
+
         with st.container(border=True):
             st.markdown(f'<span class="dc-step">{t(lang, "step3")}</span>', unsafe_allow_html=True)
             st.subheader(t(lang, "step3_title"))
@@ -608,7 +684,12 @@ with tab_predict:
                         st.session_state[q_key] = preset
 
                 question = st.text_input(t(lang, "ai_question_label"), key=q_key)
-                if st.button(t(lang, "ai_btn"), type="primary", key=f"explain_{file_key}_{lang}"):
+                if st.button(
+                    t(lang, "ai_btn"),
+                    type="primary",
+                    key=f"explain_{file_key}_{lang}",
+                    width="stretch",
+                ):
                     try:
                         with st.spinner(t(lang, "ai_spinner")):
                             reply = explain_with_groq(
@@ -617,7 +698,7 @@ with tab_predict:
                                 combined_results=combined_ranked[:top_k] if combined_ranked else None,
                                 symptoms=chosen_symptoms,
                                 warning_signs=warning_signs,
-                                notes=typed,
+                                notes=combined_notes,
                                 question=question,
                                 lang=lang,
                             )
@@ -635,7 +716,7 @@ with tab_predict:
                 combined_results=combined_ranked[:top_k] if combined_ranked else None,
                 symptoms=chosen_symptoms,
                 warning_signs=warning_signs,
-                notes=typed,
+                notes=combined_notes,
                 ai_explanation=st.session_state.get(reply_key, ""),
                 disclaimer=t(lang, "disclaimer"),
                 lang=lang,
@@ -645,6 +726,7 @@ with tab_predict:
                 data=summary_txt.encode("utf-8"),
                 file_name=f"dermacare_summary_{file_key}_{lang}.txt",
                 mime="text/plain; charset=utf-8",
+                width="stretch",
             )
 
 
