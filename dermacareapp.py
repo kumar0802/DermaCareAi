@@ -1,7 +1,8 @@
-"""DermaCare AI: Multilingual Streamlit app (English, Hindi, Bengali, Marathi & Tamil).
+"""DermaCare AI: Single-file multilingual Streamlit app (English, Hindi, Bengali, Marathi & Tamil).
 
 Combines an EfficientNet classifier, balanced symptom-context matching,
-optional Grad-CAM heatmaps, and Groq-powered plain-language explanations.
+optional Grad-CAM heatmaps, an embedded rural-friendly mobile landing page,
+and Groq-powered plain-language explanations.
 
 Educational prototype — not a medical device and not a substitute for
 professional dermatological care.
@@ -86,15 +87,6 @@ st.markdown(
         font-family: "Inter", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Tamil", "Segoe UI", system-ui, sans-serif;
       }
       .block-container { padding-top: 1.5rem; padding-bottom: 2.5rem; max-width: 1180px; }
-      .dc-hero {
-        padding: 1.35rem 1.1rem;
-        border-radius: 16px;
-        border: 1px solid rgba(128, 128, 128, 0.25);
-        margin-bottom: 1rem;
-        text-align: center;
-      }
-      .dc-hero h1 { font-size: clamp(1.6rem, 5vw, 2.3rem); margin-bottom: 0.4rem; }
-      .dc-hero p  { font-size: clamp(0.95rem, 3vw, 1.05rem); opacity: 0.85; margin: 0; }
       .dc-step {
         display: inline-block;
         font-size: 0.78rem;
@@ -136,6 +128,178 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
+
+# ---------------------------------------------------------------------------
+# Embedded Rural-Friendly Landing Page Assets
+# ---------------------------------------------------------------------------
+LANDING_CSS = """
+<style>
+  .dc-rural-hero {
+    background: linear-gradient(135deg, rgba(22, 163, 74, 0.12), rgba(14, 165, 233, 0.10));
+    border: 1.5px solid rgba(22, 163, 74, 0.30);
+    border-radius: 18px;
+    padding: 1.4rem 1rem;
+    text-align: center;
+    margin: 0.75rem 0 1rem 0;
+  }
+  .dc-rural-hero h1 {
+    font-size: clamp(1.75rem, 6vw, 2.3rem);
+    margin: 0 0 0.35rem 0;
+    line-height: 1.2;
+  }
+  .dc-rural-hero p {
+    font-size: clamp(1rem, 3.6vw, 1.12rem);
+    margin: 0;
+    opacity: 0.9;
+  }
+  .dc-step-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.6rem;
+    margin: 0.9rem 0 1rem 0;
+  }
+  .dc-step-card {
+    border: 1px solid rgba(128, 128, 128, 0.28);
+    border-radius: 14px;
+    padding: 0.75rem 0.45rem;
+    text-align: center;
+    background: rgba(128, 128, 128, 0.05);
+  }
+  .dc-step-icon {
+    font-size: 1.65rem;
+    line-height: 1.2;
+    margin-bottom: 0.25rem;
+  }
+  .dc-step-text {
+    font-size: 0.88rem;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+  .dc-trust-strip {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+    margin: 0.5rem 0 1rem 0;
+    font-size: 0.86rem;
+    opacity: 0.85;
+  }
+  .dc-trust-pill {
+    border: 1px solid rgba(128, 128, 128, 0.3);
+    border-radius: 999px;
+    padding: 0.22rem 0.7rem;
+  }
+  .stButton > button {
+    min-height: 3.3rem !important;
+    font-size: 1.05rem !important;
+    font-weight: 600 !important;
+    border-radius: 12px !important;
+  }
+  @media (max-width: 480px) {
+    .dc-step-grid { gap: 0.45rem; }
+    .dc-step-text { font-size: 0.82rem; }
+  }
+</style>
+"""
+
+SIMPLE_STEPS: dict[str, list[tuple[str, str]]] = {
+    "en": [("📸", "1. Take Photo"), ("💬", "2. Tell Symptoms"), ("🩺", "3. Get Guide")],
+    "hi": [("📸", "1. फ़ोटो लें"), ("💬", "2. लक्षण बताएँ"), ("🩺", "3. सलाह पाएँ")],
+    "bn": [("📸", "১. ছবি তুলুন"), ("💬", "২. লক্ষণ বলুন"), ("🩺", "৩. পরামর্শ পান")],
+    "mr": [("📸", "१. फोटो घ्या"), ("💬", "२. लक्षणे सांगा"), ("🩺", "३. सल्ला घ्या")],
+    "ta": [("📸", "1. படம் எடு"), ("💬", "2. அறிகுறி சொல்"), ("🩺", "3. வழிகாட்டு")],
+}
+
+TRUST_BADGES: dict[str, list[str]] = {
+    "en": ["🔒 Private", "🗣️ Voice Supported", "🆓 Free Educational Tool"],
+    "hi": ["🔒 सुरक्षित", "🗣️ बोलकर बताएँ", "🆓 निःशुल्क जानकारी"],
+    "bn": ["🔒 নিরাপদ", "🗣️ কথা বলে জানান", "🆓 বিনামূল্যে তথ্য"],
+    "mr": ["🔒 सुरक्षित", "🗣️ बोलून सांगा", "🆓 मोफत माहिती"],
+    "ta": ["🔒 பாதுகாப்பானது", "🗣️ பேசிச் சொல்லவும்", "🆓 இலவச வழிகாட்டி"],
+}
+
+
+def _render_rural_landing_page() -> None:
+    """Render the mobile-first landing screen and halt until the user taps Start."""
+    if st.session_state.get("started", False):
+        return
+
+    if "ui_lang" not in st.session_state:
+        st.session_state["ui_lang"] = "hi"
+
+    st.markdown(LANDING_CSS, unsafe_allow_html=True)
+
+    st.markdown(
+        "<div style='text-align:center; font-weight:600; margin-bottom:0.4rem;'>"
+        "अपनी भाषा चुनें • Choose Language"
+        "</div>",
+        unsafe_allow_html=True,
+    )
+
+    lang_codes = list(LANGUAGES.keys())
+    row1 = st.columns(3)
+    for idx, code in enumerate(lang_codes[:3]):
+        is_active = st.session_state["ui_lang"] == code
+        if row1[idx].button(
+            LANGUAGES[code],
+            key=f"lang_tile_{code}",
+            type="primary" if is_active else "secondary",
+            width="stretch",
+        ):
+            st.session_state["ui_lang"] = code
+            st.rerun()
+
+    row2 = st.columns(2)
+    for idx, code in enumerate(lang_codes[3:]):
+        is_active = st.session_state["ui_lang"] == code
+        if row2[idx].button(
+            LANGUAGES[code],
+            key=f"lang_tile_{code}",
+            type="primary" if is_active else "secondary",
+            width="stretch",
+        ):
+            st.session_state["ui_lang"] = code
+            st.rerun()
+
+    lang = st.session_state["ui_lang"]
+
+    st.markdown(
+        f"""
+        <div class="dc-rural-hero">
+          <h1>🩺 DermaCare AI</h1>
+          <p>{t(lang, "subtitle")}</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    steps = SIMPLE_STEPS.get(lang, SIMPLE_STEPS["en"])
+    step_html = "".join(
+        f"""
+        <div class="dc-step-card">
+          <div class="dc-step-icon">{icon}</div>
+          <div class="dc-step-text">{label}</div>
+        </div>
+        """
+        for icon, label in steps
+    )
+    st.markdown(f'<div class="dc-step-grid">{step_html}</div>', unsafe_allow_html=True)
+
+    badges = TRUST_BADGES.get(lang, TRUST_BADGES["en"])
+    badges_html = "".join(f'<span class="dc-trust-pill">{b}</span>' for b in badges)
+    st.markdown(f'<div class="dc-trust-strip">{badges_html}</div>', unsafe_allow_html=True)
+
+    if st.button(
+        f"▶ {t(lang, 'landing_start_btn')}",
+        type="primary",
+        key="rural_start_btn",
+        width="stretch",
+    ):
+        st.session_state["started"] = True
+        st.rerun()
+
+    st.warning(t(lang, "disclaimer"))
+    st.stop()
 
 
 def _get_api_key() -> str | None:
@@ -252,8 +416,8 @@ def compute_gradcam_overlay(
 
 
 @st.cache_data(show_spinner=False)
-def cached_transcribe(_client: Groq, audio_bytes: bytes) -> str:
-    return transcribe_audio(_client, audio_bytes)
+def cached_transcribe(_client: Groq, audio_bytes: bytes, language: str | None = None) -> str:
+    return transcribe_audio(_client, audio_bytes, language=language)
 
 
 def explain_with_groq(
@@ -294,7 +458,7 @@ def explain_with_groq(
             {"role": "system", "content": system_msg},
             {
                 "role": "user",
-                "content": (
+                content": (
                     f"<user_context>\n{context_blob}\n</user_context>\n\n"
                     f"<user_question>\n{question.strip()[:500]}\n</user_question>"
                 ),
@@ -313,50 +477,9 @@ def _confidence_badge(prob: float, threshold: float, lang: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Mobile-friendly Landing Page
+# Rural-friendly Mobile Landing Page (stops execution until user taps Start)
 # ---------------------------------------------------------------------------
-if "started" not in st.session_state:
-    st.session_state["started"] = False
-if "ui_lang" not in st.session_state:
-    st.session_state["ui_lang"] = "en"
-
-if not st.session_state["started"]:
-    lang = st.selectbox(
-        "Language / भाषा / ভাষা / मराठी / தமிழ்",
-        options=list(LANGUAGES.keys()),
-        format_func=lambda code: LANGUAGES[code],
-        key="ui_lang",
-    )
-
-    st.markdown(
-        f"""
-        <div class="dc-hero">
-          <h1>🩺 DermaCare AI</h1>
-          <p>{t(lang, "subtitle")}</p>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    with st.container(border=True):
-        st.markdown(f"**{t(lang, 'landing_how_title')}**")
-        st.markdown(
-            f"1. **{t(lang, 'step1_title')}**  \n"
-            f"2. **{t(lang, 'step2_title')}**  \n"
-            f"3. **{t(lang, 'step3_title')}**"
-        )
-
-    st.warning(t(lang, "disclaimer"))
-
-    if st.button(
-        t(lang, "landing_start_btn"),
-        type="primary",
-        width="stretch",
-    ):
-        st.session_state["started"] = True
-        st.rerun()
-
-    st.stop()
+_render_rural_landing_page()
 
 
 # ---------------------------------------------------------------------------
@@ -365,7 +488,7 @@ if not st.session_state["started"]:
 with st.sidebar:
     st.title("🩺 DermaCare AI")
     lang = st.selectbox(
-        t(st.session_state["ui_lang"], "lang_label"),
+        t(st.session_state.get("ui_lang", "en"), "lang_label"),
         options=list(LANGUAGES.keys()),
         format_func=lambda code: LANGUAGES[code],
         key="ui_lang",
@@ -476,7 +599,6 @@ with tab_predict:
         top_id, top_prob = top_results[0]
         top_label = format_class_name(top_id, lang)
 
-        # Side-by-side preview & photo-only prediction
         col_img, col_pred = st.columns([1.0, 1.15], gap="large")
 
         with col_img:
@@ -538,15 +660,12 @@ with tab_predict:
             st.bar_chart(chart_df.set_index(t(lang, "col_condition")), horizontal=True)
             st.caption(t(lang, "prob_caption"))
 
-        # Condition-specific safety note (localized)
         note_entry = condition_note(top_id, lang)
         if note_entry:
             level, note = note_entry
             getattr(st, level)(note)
 
-        # ---------------------------------------------------------------
         # Step 2: Symptoms & Combined Ranking
-        # ---------------------------------------------------------------
         with st.container(border=True):
             st.markdown(f'<span class="dc-step">{t(lang, "step2")}</span>', unsafe_allow_html=True)
             st.subheader(t(lang, "step2_title"))
@@ -569,7 +688,7 @@ with tab_predict:
                 if audio:
                     try:
                         with st.spinner(t(lang, "transcribing")):
-                            spoken = cached_transcribe(client, audio.getvalue())
+                            spoken = cached_transcribe(client, audio.getvalue(), language=lang)
                         st.info(f"{t(lang, 'heard_prefix')} {spoken}")
                     except Exception as exc:
                         st.error(t(lang, "transcribe_err", err=exc))
@@ -623,9 +742,7 @@ with tab_predict:
                 st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
                 st.caption(t(lang, "combined_caption"))
 
-        # ---------------------------------------------------------------
         # Step 3: Safe guidance, AI explanation & Doctor visit summary
-        # ---------------------------------------------------------------
         combined_notes = "\n".join(part for part in [typed.strip(), spoken.strip()] if part)
 
         with st.container(border=True):
@@ -738,9 +855,9 @@ with tab_perf:
     if METRICS_PATH.exists():
         m = json.loads(METRICS_PATH.read_text(encoding="utf-8"))
         c1, c2, c3, c4 = st.columns(4)
-        c1.metric(t(lang, "perf_acc"), f"{m['test_accuracy']:.1%}")
-        c2.metric(t(lang, "perf_f1"), f"{m['macro_f1']:.3f}")
-        c3.metric(t(lang, "perf_loss"), f"{m['test_loss']:.3f}")
+        c1.metric(t(lang, "perf_acc"), f"{m.get('test_accuracy', 0.0):.1%}")
+        c2.metric(t(lang, "perf_f1"), f"{m.get('macro_f1', 0.0):.3f}")
+        c3.metric(t(lang, "perf_loss"), f"{m.get('test_loss', 0.0):.3f}")
         c4.metric(t(lang, "perf_classes"), str(len(m.get("classes", {}))))
 
         loaded_backbone = archive_info.get("backbone")
@@ -768,10 +885,10 @@ with tab_perf:
         for cid, stats in m.get("classes", {}).items():
             rows.append({
                 cond_col: format_class_name(cid, lang),
-                "Precision": stats["precision"],
-                "Recall": stats["recall"],
-                "F1 score": stats["f1-score"],
-                "Support": stats["support"],
+                "Precision": stats.get("precision", 0.0),
+                "Recall": stats.get("recall", 0.0),
+                "F1 score": stats.get("f1-score", 0.0),
+                "Support": stats.get("support", 0),
             })
         perf_df = pd.DataFrame(rows).sort_values("F1 score", ascending=True)
 
