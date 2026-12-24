@@ -40,9 +40,11 @@ DISPLAY_NAMES: dict[str, str] = {
 
 def format_class_name(class_id: str, lang: str = "en") -> str:
     """Convert a canonical class ID from classes.json into a readable label."""
-    if lang == "en" and class_id in DISPLAY_NAMES:
-        return DISPLAY_NAMES[class_id]
-    return class_label(class_id, lang)
+    fallback = DISPLAY_NAMES.get(class_id) or class_id.replace("_", " ").strip()
+    if lang == "en":
+        return fallback
+    localized = class_label(class_id, lang)
+    return localized or fallback
 
 
 def load_image_from_bytes(raw_bytes: bytes) -> Image.Image:
@@ -168,7 +170,8 @@ def inspect_keras_archive(model_path: str | Path) -> dict:
                 cfg = json.loads(z.read("config.json").decode("utf-8"))
                 top_cfg = cfg.get("config", {})
                 info["model_name"] = top_cfg.get("name", "unknown")
-                for layer in top_cfg.get("layers", []):
+                layers = top_cfg.get("layers", [])
+                for layer in layers:
                     cls = layer.get("class_name")
                     lc = layer.get("config", {})
                     if cls == "InputLayer":
@@ -177,8 +180,19 @@ def inspect_keras_archive(model_path: str | Path) -> dict:
                             info["input_shape"] = tuple(shape[1:3])
                     elif cls == "Functional":
                         info["backbone"] = lc.get("name", "unknown")
-                    elif cls == "Dense" and lc.get("name") == "predictions":
-                        info["num_classes"] = lc.get("units")
+                # Prefer a layer named 'predictions', otherwise fall back to the last Dense layer.
+                dense_units = None
+                for layer in layers:
+                    if layer.get("class_name") == "Dense":
+                        lc = layer.get("config", {})
+                        units = lc.get("units")
+                        if isinstance(units, int):
+                            dense_units = units
+                        if lc.get("name") == "predictions" and isinstance(units, int):
+                            info["num_classes"] = units
+                            break
+                if info["num_classes"] is None and dense_units is not None:
+                    info["num_classes"] = dense_units
     except (zipfile.BadZipFile, json.JSONDecodeError, KeyError, OSError):
         pass
 
