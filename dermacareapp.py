@@ -10,6 +10,7 @@ professional dermatological care.
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -20,6 +21,7 @@ import streamlit as st
 import tensorflow as tf
 from dotenv import load_dotenv
 from groq import Groq
+from gtts import gTTS
 from PIL import Image
 
 from i18n import (
@@ -294,21 +296,20 @@ SAME_DAY_SIGNS = {"fever", "spreading quickly", "severe pain or swelling",
                   "blisters in mouth or eyes", "breathing difficulty"}
 
 
+@st.cache_data(show_spinner=False)
+def _speech_mp3(text: str, lang: str) -> bytes:
+    """Make the audio on the server, so the phone needs no local voice."""
+    buf = io.BytesIO()
+    gTTS(text=text, lang=lang).write_to_fp(buf)
+    return buf.getvalue()
+
+
 def _read_aloud_button(text: str, lang: str) -> None:
-    """Speak the text with the voice built into the user's browser."""
-    st.html(
-        f"""<button id="dc-speak" style="padding:8px 18px;border-radius:999px;border:1px solid #0f4c45;
-        background:#fff;color:#0f4c45;cursor:pointer">🔊 {CARE_WORDS[lang][4]}</button>
-        <script>
-        document.getElementById("dc-speak").onclick = () => {{
-          const u = new SpeechSynthesisUtterance({json.dumps(text)});
-          u.lang = "{lang}-IN";
-          speechSynthesis.cancel();
-          speechSynthesis.speak(u);
-        }};
-        </script>""",
-        unsafe_allow_javascript=True,
-    )
+    if st.button(f"🔊 {CARE_WORDS[lang][4]}", key="speak_btn"):
+        try:
+            st.audio(_speech_mp3(text, lang), format="audio/mp3", autoplay=True)
+        except Exception as exc:
+            st.error(f"Voice is unavailable right now: {exc}")
 
 
 def _set_language(code: str) -> None:
