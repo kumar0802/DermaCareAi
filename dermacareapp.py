@@ -112,6 +112,10 @@ st.markdown(
       .dc-badge-mid  { background: rgba(245, 158, 11, 0.16); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.35); }
       .dc-badge-low  { background: rgba(239, 68, 68, 0.16); color: #dc2626; border: 1px solid rgba(239, 68, 68, 0.35); }
 
+      [data-testid="stAudioInput"] { width: fit-content; }
+      [data-testid="stAudioInputWaveSurfer"] { width: 0 !important; overflow: hidden; }
+      [data-testid="stAudioInputWaveformTimeCode"] { display: none; }
+
       @media (max-width: 640px) {
         .block-container {
           padding-top: 1rem;
@@ -245,6 +249,18 @@ def _cards(items, extra: str = "") -> str:
     return f'<div class="dc-grid">{body}</div>'
 
 
+def _set_language(code: str) -> None:
+    st.session_state["ui_lang"] = code
+
+
+def _language_button() -> None:
+    """One button that opens the list of languages."""
+    with st.popover(f"🌐 {LANGUAGES[st.session_state['ui_lang']]}"):
+        for code, label in LANGUAGES.items():
+            st.button(label, key=f"lang_tile_{code}", on_click=_set_language,
+                      args=(code,), width="stretch")
+
+
 def _render_rural_landing_page() -> None:
     """Render the landing page and halt until the user taps the button."""
     # Re-assigning keeps the chosen language after returning Home
@@ -253,12 +269,7 @@ def _render_rural_landing_page() -> None:
         return
 
     st.markdown(LANDING_CSS, unsafe_allow_html=True)
-    cols = st.columns(len(LANGUAGES))
-    for col, (code, label) in zip(cols, LANGUAGES.items()):
-        kind = "primary" if st.session_state["ui_lang"] == code else "secondary"
-        if col.button(label, key=f"lang_tile_{code}", type=kind, width="stretch"):
-            st.session_state["ui_lang"] = code
-            st.rerun()
+    _language_button()
 
     lang = st.session_state["ui_lang"]
     page = LANDING.get(lang, LANDING["en"])
@@ -468,12 +479,7 @@ _render_rural_landing_page()
 # ---------------------------------------------------------------------------
 with st.sidebar:
     st.title("🩺 DermaCare AI")
-    lang = st.selectbox(
-        t(st.session_state.get("ui_lang", "en"), "lang_label"),
-        options=list(LANGUAGES.keys()),
-        format_func=lambda code: LANGUAGES[code],
-        key="ui_lang",
-    )
+    lang = st.session_state["ui_lang"]
     st.caption(t(lang, "sidebar_caption"))
 
     if st.button("← Home", width="stretch"):
@@ -529,12 +535,11 @@ if archive_info.get("num_classes") and archive_info["num_classes"] != len(classe
 # ---------------------------------------------------------------------------
 # Main header & tabs
 # ---------------------------------------------------------------------------
+_language_button()
 st.title("DermaCare AI")
 st.markdown(f'<p class="dc-subtitle">{t(lang, "subtitle")}</p>', unsafe_allow_html=True)
 
-tab_predict, tab_perf, tab_about = st.tabs(
-    [t(lang, "tab_predict"), t(lang, "tab_perf"), t(lang, "tab_about")]
-)
+tab_predict = st.container()
 
 # ---------------------------------------------------------------------------
 # TAB 1: Predict (3-step guided workflow)
@@ -652,7 +657,7 @@ with tab_predict:
             st.subheader(t(lang, "step2_title"))
             st.caption(t(lang, "step2_privacy"))
 
-            in_col1, in_col2 = st.columns([1.2, 1.0], gap="medium")
+            in_col1, in_col2 = st.columns([6, 1], gap="small", vertical_alignment="bottom")
             with in_col1:
                 typed = st.text_area(
                     t(lang, "symptom_text_label"),
@@ -661,7 +666,8 @@ with tab_predict:
                     height=100,
                 )
             with in_col2:
-                audio = st.audio_input(t(lang, "audio_label"), key=f"audio_{file_key}")
+                audio = st.audio_input(t(lang, "audio_label"), key=f"audio_{file_key}",
+                                       label_visibility="collapsed")
 
             spoken = ""
             if api_key:
@@ -831,7 +837,8 @@ with tab_predict:
 # ---------------------------------------------------------------------------
 # TAB 2: Model Performance
 # ---------------------------------------------------------------------------
-with tab_perf:
+@st.dialog(t(lang, "tab_perf"), width="large")
+def show_performance():
     st.subheader(t(lang, "perf_title"))
     if METRICS_PATH.exists():
         m = json.loads(METRICS_PATH.read_text(encoding="utf-8"))
@@ -911,7 +918,8 @@ with tab_perf:
 # ---------------------------------------------------------------------------
 # TAB 3: About & Privacy
 # ---------------------------------------------------------------------------
-with tab_about:
+@st.dialog(t(lang, "tab_about"), width="large")
+def show_about():
     input_hw = archive_info.get("input_shape") or model.input_shape[1:3]
     col_a, col_b = st.columns(2, gap="large")
     with col_a:
@@ -937,3 +945,11 @@ with tab_about:
 
     st.divider()
     st.error(t(lang, "disclaimer"))
+
+
+st.divider()
+perf_col, about_col, _ = st.columns([1.3, 1.3, 3])
+if perf_col.button(t(lang, "tab_perf"), type="tertiary", key="perf_btn"):
+    show_performance()
+if about_col.button(t(lang, "tab_about"), type="tertiary", key="about_btn"):
+    show_about()
