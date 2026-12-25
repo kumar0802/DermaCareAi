@@ -112,7 +112,7 @@ st.markdown(
       .dc-badge-mid  { background: rgba(245, 158, 11, 0.16); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.35); }
       .dc-badge-low  { background: rgba(239, 68, 68, 0.16); color: #dc2626; border: 1px solid rgba(239, 68, 68, 0.35); }
 
-      .st-key-dc_ask { position: fixed; right: 1rem; bottom: 4.5rem; z-index: 999; width: auto !important; }
+      .st-key-dc_ask { position: fixed; left: calc(100vw - 5.5rem); bottom: 4.5rem; z-index: 999; width: auto !important; }
       .st-key-dc_ask button { border-radius: 999px; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
       .st-key-dc_save { position: fixed; left: 1rem; bottom: 4.5rem; z-index: 999; width: auto !important; }
       .st-key-dc_save button { border-radius: 999px; background: #fff; box-shadow: 0 4px 14px rgba(0,0,0,0.2); }
@@ -121,7 +121,8 @@ st.markdown(
       .st-key-dc_save button p, .st-key-dc_ask button p { font-size: 1.5rem; }
       .block-container { padding-bottom: 9rem !important; }
       [data-testid="stAudioInput"] { width: fit-content; }
-      [data-testid="stAudioInputWaveSurfer"] { width: 0 !important; overflow: hidden; }
+      [data-testid="stAudioInput"] > div { height: 2.5rem !important; min-height: 2.5rem !important; padding-top: 0 !important; padding-bottom: 0 !important; overflow: hidden; align-items: center; }
+      [data-testid="stAudioInputWaveSurfer"] { width: 0 !important; height: 0 !important; overflow: hidden; }
       [data-testid="stAudioInputWaveformTimeCode"] { display: none; }
 
       @media (max-width: 640px) {
@@ -255,6 +256,15 @@ LANDING: dict[str, dict] = {'en': {'title': 'A first look at your skin problem, 
 def _cards(items, extra: str = "") -> str:
     body = "".join(f'<div class="dc-card {extra}"><b>{a}</b>{b}</div>' for a, b in items)
     return f'<div class="dc-grid">{body}</div>'
+
+
+UI_WORDS = {
+    "en": ("Type", "Choose", "Speak", "Your photo looks clear"),
+    "hi": ("लिखें", "चुनें", "बोलें", "आपकी फ़ोटो साफ़ दिख रही है"),
+    "bn": ("লিখুন", "বাছুন", "বলুন", "আপনার ছবিটি পরিষ্কার দেখাচ্ছে"),
+    "mr": ("लिहा", "निवडा", "बोला", "तुमचा फोटो स्पष्ट दिसत आहे"),
+    "ta": ("எழுது", "தேர்வு", "பேசு", "உங்கள் படம் தெளிவாக உள்ளது"),
+}
 
 
 def _set_language(code: str) -> None:
@@ -598,14 +608,7 @@ with tab_predict:
                     for warning in quality["warnings"]:
                         st.warning(warning)
             else:
-                st.caption(
-                    t(
-                        lang,
-                        "quality_ok",
-                        brightness=quality["brightness"],
-                        sharpness=quality["sharpness"],
-                    )
-                )
+                st.caption("✅ " + UI_WORDS[lang][3])
 
         with col_pred:
             st.markdown(
@@ -646,8 +649,8 @@ with tab_predict:
             icons = st.container(horizontal=True, vertical_alignment="center")
             type_box = icons.container(width="content")
             pick_box = icons.container(width="content")
-            mic_box = icons.container(width="content")
-            with type_box, st.popover("⌨️", help=t(lang, "symptom_text_label")):
+            mic_box = icons.container(width="content", horizontal=True, vertical_alignment="center")
+            with type_box, st.popover(f"⌨️ {UI_WORDS[lang][0]}", help=t(lang, "symptom_text_label")):
                 typed = st.text_area(
                     t(lang, "symptom_text_label"),
                     key=f"text_{file_key}",
@@ -657,6 +660,7 @@ with tab_predict:
             with mic_box:
                 audio = st.audio_input(t(lang, "audio_label"), key=f"audio_{file_key}",
                                        label_visibility="collapsed")
+                st.markdown(UI_WORDS[lang][2], width="content")
 
             spoken = ""
             if api_key:
@@ -689,7 +693,7 @@ with tab_predict:
             elif typed or audio:
                 st.info(t(lang, "extract_offline"))
 
-            with pick_box, st.popover("☑️", help=t(lang, "symptom_multi_label")):
+            with pick_box, st.popover(f"☑️ {UI_WORDS[lang][1]}", help=t(lang, "symptom_multi_label")):
                 chosen_symptoms = st.multiselect(
                     t(lang, "symptom_multi_label"),
                     options=SYMPTOMS,
