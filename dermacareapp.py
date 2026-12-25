@@ -114,6 +114,10 @@ st.markdown(
 
       .st-key-dc_ask { position: fixed; right: 1rem; bottom: 4.5rem; z-index: 999; width: auto !important; }
       .st-key-dc_ask button { border-radius: 999px; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
+      .st-key-dc_save { position: fixed; left: 1rem; bottom: 4.5rem; z-index: 999; width: auto !important; }
+      .st-key-dc_save button { border-radius: 999px; background: #fff; box-shadow: 0 4px 14px rgba(0,0,0,0.2); }
+      .st-key-dc_save, .st-key-dc_ask { max-width: 45vw; }
+      .block-container { padding-bottom: 9rem !important; }
       [data-testid="stAudioInput"] { width: fit-content; }
       [data-testid="stAudioInputWaveSurfer"] { width: 0 !important; overflow: hidden; }
       [data-testid="stAudioInputWaveformTimeCode"] { display: none; }
@@ -655,7 +659,8 @@ with tab_predict:
             getattr(st, level)(note)
 
         # Step 2: Symptoms & Combined Ranking
-        with st.container(border=True):
+        step2_col, step3_col = st.columns(2, gap="medium")
+        with step2_col, st.container(border=True):
             st.markdown(f'<span class="dc-step">{t(lang, "step2")}</span>', unsafe_allow_html=True)
             st.subheader(t(lang, "step2_title"))
             st.caption(t(lang, "step2_privacy"))
@@ -741,7 +746,7 @@ with tab_predict:
         # Step 3: Safe guidance, AI explanation & Doctor visit summary
         combined_notes = "\n".join(part for part in [typed.strip(), spoken.strip()] if part)
 
-        with st.container(border=True):
+        with step3_col, st.container(border=True):
             st.markdown(f'<span class="dc-step">{t(lang, "step3")}</span>', unsafe_allow_html=True)
             st.subheader(t(lang, "step3_title"))
 
@@ -823,18 +828,18 @@ with tab_predict:
                     if st.session_state.get(reply_key):
                         st.markdown(st.session_state[reply_key])
 
-            st.divider()
-            st.markdown(f"#### {t(lang, 'summary_heading')}")
-            summary_txt = build_summary_text(
-                photo_results=top_results,
-                combined_results=combined_ranked[:top_k] if combined_ranked else None,
-                symptoms=chosen_symptoms,
-                warning_signs=warning_signs,
-                notes=combined_notes,
-                ai_explanation=st.session_state.get(reply_key, ""),
-                disclaimer=t(lang, "disclaimer"),
-                lang=lang,
-            )
+
+        summary_txt = build_summary_text(
+            photo_results=top_results,
+            combined_results=combined_ranked[:top_k] if combined_ranked else None,
+            symptoms=chosen_symptoms,
+            warning_signs=warning_signs,
+            notes=combined_notes,
+            ai_explanation=st.session_state.get(reply_key, ""),
+            disclaimer=t(lang, "disclaimer"),
+            lang=lang,
+        )
+        with st.container(key="dc_save", width="content"):
             st.download_button(
                 t(lang, "summary_btn"),
                 data=summary_txt.encode("utf-8"),
