@@ -350,7 +350,7 @@ def _render_rural_landing_page() -> None:
     st.markdown(
         f'<div class="dc-read"><h3>{page["read_title"]}</h3><p>{t(lang, "disclaimer")}</p>'
         f'<p>{page["safety"]}</p></div>'
-        "<p>Built by Dimpika · AIDA Batch 9, NIELIT East Delhi Center</p>",
+        "<p>Built by Rahul Kumar · AIDA Batch 9, NIELIT East Delhi Center</p>",
         unsafe_allow_html=True,
     )
     st.stop()
