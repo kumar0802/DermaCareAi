@@ -312,6 +312,21 @@ def _read_aloud_button(text: str, lang: str) -> None:
             st.error(f"Voice is unavailable right now: {exc}")
 
 
+# Leprosy screen: question, then the message shown when the answer is yes
+LEPROSY = {
+    "en": ("Do you have a pale or reddish patch that feels numb?",
+           "Please see a doctor soon for a leprosy check. It is curable, and treatment is free at government health centres."),
+    "hi": ("क्या कोई हल्का या लालिमा वाला दाग है जो सुन्न लगता है?",
+           "कुष्ठ रोग की जाँच के लिए जल्द डॉक्टर को दिखाएँ। यह ठीक हो सकता है और सरकारी स्वास्थ्य केंद्र पर इलाज मुफ़्त है।"),
+    "bn": ("কোনো ফ্যাকাশে বা লালচে দাগ কি অসাড় লাগে?",
+           "কুষ্ঠ পরীক্ষার জন্য শীঘ্রই ডাক্তার দেখান। এটি সারে, সরকারি স্বাস্থ্যকেন্দ্রে চিকিৎসা বিনামূল্যে।"),
+    "mr": ("फिकट किंवा लालसर, बधिर वाटणारा डाग आहे का?",
+           "कुष्ठरोग तपासणीसाठी लवकर डॉक्टरांना दाखवा. तो बरा होतो आणि सरकारी आरोग्य केंद्रात उपचार मोफत आहेत."),
+    "ta": ("வெளிர் அல்லது சிவந்த, உணர்ச்சியற்ற திட்டு உள்ளதா?",
+           "தொழுநோய் பரிசோதனைக்கு விரைவில் மருத்துவரைப் பாருங்கள். இது குணமாகும்; அரசு சுகாதார நிலையங்களில் சிகிச்சை இலவசம்."),
+}
+
+
 def _set_language(code: str) -> None:
     st.session_state["ui_lang"] = code
 
@@ -783,18 +798,22 @@ with tab_predict:
 
             if warning_signs:
                 st.error(t(lang, "warn_selected_alert"))
+            numb = st.checkbox(LEPROSY[lang][0], key=f"numb_{file_key}")
+            all_signs = warning_signs + (["numb skin patch"] if numb else [])
 
             with st.expander(t(lang, "otc_expander"), expanded=False):
                 confirmed_safe = st.checkbox(
                     t(lang, "otc_checkbox"),
                     key=f"ok_{file_key}",
                 )
-                if chosen_symptoms and combined_ranked is not None:
+                if numb:
+                    st.error(LEPROSY[lang][1])
+                elif chosen_symptoms and combined_ranked is not None:
                     guidance = evaluate_otc_guidance(
                         photo_results=all_results,
                         ranked_combined=combined_ranked,
                         matches=matches,
-                        warning_signs=warning_signs,
+                        warning_signs=all_signs,
                         confirmed_safe=confirmed_safe,
                         confidence_threshold=max(threshold, 0.60),
                         lang=lang,
@@ -808,6 +827,8 @@ with tab_predict:
             with care_box:
                 if SAME_DAY_SIGNS.intersection(warning_signs):
                     box, icon, message = st.error, "🔴", CARE_WORDS[lang][3]
+                elif numb:
+                    box, icon, message = st.error, "🔴", LEPROSY[lang][1]
                 elif not warning_signs and guidance and guidance["level"] == "success":
                     box, icon, message = st.success, "🟢", CARE_WORDS[lang][1]
                 else:
@@ -851,7 +872,7 @@ with tab_predict:
                                     photo_results=top_results,
                                     combined_results=combined_ranked[:top_k] if combined_ranked else None,
                                     symptoms=chosen_symptoms,
-                                    warning_signs=warning_signs,
+                                    warning_signs=all_signs,
                                     notes=combined_notes,
                                     question=question,
                                     lang=lang,
@@ -868,7 +889,7 @@ with tab_predict:
             photo_results=top_results,
             combined_results=combined_ranked[:top_k] if combined_ranked else None,
             symptoms=chosen_symptoms,
-            warning_signs=warning_signs,
+            warning_signs=all_signs,
             notes=combined_notes,
             ai_explanation=st.session_state.get(reply_key, ""),
             disclaimer=t(lang, "disclaimer"),
