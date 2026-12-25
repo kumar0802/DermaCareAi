@@ -199,6 +199,11 @@ LANDING_CSS = """
     .dc-step-grid { gap: 0.45rem; }
     .dc-step-text { font-size: 0.82rem; }
   }
+  .dc-hero { background: #0f4c45; color: #fff; border-radius: 18px; padding: 2rem 1.4rem; margin: 1rem 0; }
+  .dc-hero h1 { color: #fff; font-size: clamp(1.7rem, 6vw, 2.6rem); line-height: 1.3; }
+  .dc-hero p { font-size: 1.1rem; margin: 0; }
+  .dc-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.8rem; margin-bottom: 1rem; }
+  .dc-card { border: 1px solid rgba(128,128,128,0.3); border-radius: 14px; padding: 1rem; }
 </style>
 """
 
@@ -210,95 +215,72 @@ SIMPLE_STEPS: dict[str, list[tuple[str, str]]] = {
     "ta": [("📸", "1. படம் எடு"), ("💬", "2. அறிகுறி சொல்"), ("🩺", "3. வழிகாட்டு")],
 }
 
-TRUST_BADGES: dict[str, list[str]] = {
-    "en": ["🔒 Private", "🗣️ Voice Supported", "🆓 Free Educational Tool"],
-    "hi": ["🔒 सुरक्षित", "🗣️ बोलकर बताएँ", "🆓 निःशुल्क जानकारी"],
-    "bn": ["🔒 নিরাপদ", "🗣️ কথা বলে জানান", "🆓 বিনামূল্যে তথ্য"],
-    "mr": ["🔒 सुरक्षित", "🗣️ बोलून सांगा", "🆓 मोफत माहिती"],
-    "ta": ["🔒 பாதுகாப்பானது", "🗣️ பேசிச் சொல்லவும்", "🆓 இலவச வழிகாட்டி"],
+LANDING: dict[str, list[str]] = {
+    "en": ["A first look at your skin problem, from your phone", "Take a photo, type or speak your symptoms, and get simple guidance.",
+           "Made to help you decide", "16 categories", "Including acne, eczema, fungal infection and vitiligo, plus normal skin.",
+           "Basic care advice", "Over-the-counter options for a few mild conditions, only when photo and symptoms agree.",
+           "Knows its limits", "Warning signs and unclear results point you to a doctor.",
+           "In testing, the photo model was right about 6 times in 10. Symptom text and voice are sent to an AI service (Groq). Do not include your name."],
+    "hi": ["अपने फ़ोन से त्वचा की समस्या की पहली जाँच", "फ़ोटो लें, लक्षण लिखें या बोलें, और आसान सलाह पाएँ।",
+           "फ़ैसला लेने में मदद", "16 श्रेणियाँ", "मुहाँसे, एक्ज़िमा, फंगल संक्रमण, सफ़ेद दाग और सामान्य त्वचा।",
+           "प्राथमिक देखभाल", "कुछ हल्की समस्याओं के लिए बिना पर्ची वाले विकल्प, केवल जब फ़ोटो और लक्षण मेल खाएँ।",
+           "सीमाएँ पहचानता है", "खतरे के संकेत या साफ़ नतीजा न होने पर डॉक्टर के पास भेजता है।",
+           "जाँच में फ़ोटो मॉडल लगभग 10 में से 6 बार सही था। लक्षणों का टेक्स्ट और आवाज़ AI सेवा (Groq) को भेजे जाते हैं। अपना नाम न बताएँ।"],
+    "bn": ["ফোন থেকেই ত্বকের সমস্যার প্রাথমিক ধারণা", "ছবি তুলুন, লক্ষণ লিখুন বা বলুন, সহজ পরামর্শ পান।",
+           "সিদ্ধান্ত নিতে সাহায্য", "১৬টি বিভাগ", "ব্রণ, একজিমা, ছত্রাক সংক্রমণ, শ্বেতী এবং স্বাভাবিক ত্বক।",
+           "প্রাথমিক যত্ন", "কিছু হালকা সমস্যার জন্য প্রেসক্রিপশন ছাড়া বিকল্প, শুধু ছবি ও লক্ষণ মিললে।",
+           "সীমা জানে", "বিপদের লক্ষণ বা অস্পষ্ট ফলে ডাক্তার দেখাতে বলে।",
+           "পরীক্ষায় ছবির মডেল প্রায় ১০ বারে ৬ বার ঠিক ছিল। লক্ষণের লেখা ও কণ্ঠ AI পরিষেবায় (Groq) পাঠানো হয়। নিজের নাম দেবেন না।"],
+    "mr": ["फोनवरून त्वचेच्या त्रासाची पहिली तपासणी", "फोटो घ्या, लक्षणे लिहा किंवा बोला आणि सोपा सल्ला मिळवा.",
+           "निर्णय घेण्यास मदत", "१६ प्रकार", "मुरुम, एक्झिमा, बुरशी संसर्ग, कोड आणि सामान्य त्वचा.",
+           "प्राथमिक काळजी", "काही सौम्य त्रासांसाठी चिठ्ठीशिवाय पर्याय, फोटो आणि लक्षणे जुळली तरच.",
+           "मर्यादा ओळखते", "धोक्याची चिन्हे किंवा अस्पष्ट निकाल असल्यास डॉक्टरकडे पाठवते.",
+           "चाचणीत फोटो मॉडेल सुमारे १० पैकी ६ वेळा बरोबर होते. लक्षणांचा मजकूर आणि आवाज AI सेवेकडे (Groq) पाठवला जातो. आपले नाव सांगू नका."],
+    "ta": ["உங்கள் போனிலிருந்தே தோல் பிரச்சினைக்கான முதல் பார்வை", "படம் எடுங்கள், அறிகுறிகளை எழுதுங்கள் அல்லது சொல்லுங்கள், எளிய வழிகாட்டுதல் பெறுங்கள்.",
+           "முடிவெடுக்க உதவி", "16 வகைகள்", "முகப்பரு, எக்ஸிமா, பூஞ்சைத் தொற்று, வெண்புள்ளி மற்றும் இயல்பான தோல்.",
+           "அடிப்படைப் பராமரிப்பு", "சில லேசான பிரச்சினைகளுக்கு மருந்துச்சீட்டு இல்லாத வழிகள், படமும் அறிகுறிகளும் ஒத்துப்போனால் மட்டும்.",
+           "வரம்புகளை அறியும்", "ஆபத்து அறிகுறி அல்லது தெளிவற்ற முடிவு இருந்தால் மருத்துவரை அணுகச் சொல்லும்.",
+           "சோதனையில் பட மாதிரி 10 இல் சுமார் 6 முறை சரியாக இருந்தது. அறிகுறி உரையும் குரலும் AI சேவைக்கு (Groq) அனுப்பப்படும். உங்கள் பெயரைச் சொல்ல வேண்டாம்."],
 }
 
 
 def _render_rural_landing_page() -> None:
-    """Render the mobile-first landing screen and halt until the user taps Start."""
+    """Render the landing page and halt until the user taps Start."""
+    # Re-assigning keeps the chosen language after returning Home
+    st.session_state["ui_lang"] = st.session_state.get("ui_lang", "hi")
     if st.session_state.get("started", False):
         return
 
-    if "ui_lang" not in st.session_state:
-        st.session_state["ui_lang"] = "hi"
-
     st.markdown(LANDING_CSS, unsafe_allow_html=True)
-
-    st.markdown(
-        "<div style='text-align:center; font-weight:600; margin-bottom:0.4rem;'>"
-        "अपनी भाषा चुनें • Choose Language"
-        "</div>",
-        unsafe_allow_html=True,
-    )
-
-    lang_codes = list(LANGUAGES.keys())
-    row1 = st.columns(3)
-    for idx, code in enumerate(lang_codes[:3]):
-        is_active = st.session_state["ui_lang"] == code
-        if row1[idx].button(
-            LANGUAGES[code],
-            key=f"lang_tile_{code}",
-            type="primary" if is_active else "secondary",
-            width="stretch",
-        ):
-            st.session_state["ui_lang"] = code
-            st.rerun()
-
-    row2 = st.columns(2)
-    for idx, code in enumerate(lang_codes[3:]):
-        is_active = st.session_state["ui_lang"] == code
-        if row2[idx].button(
-            LANGUAGES[code],
-            key=f"lang_tile_{code}",
-            type="primary" if is_active else "secondary",
-            width="stretch",
-        ):
+    st.markdown("<div style='text-align:center;font-weight:600'>अपनी भाषा चुनें • Choose Language</div>",
+                unsafe_allow_html=True)
+    cols = st.columns(len(LANGUAGES))
+    for col, (code, label) in zip(cols, LANGUAGES.items()):
+        kind = "primary" if st.session_state["ui_lang"] == code else "secondary"
+        if col.button(label, key=f"lang_tile_{code}", type=kind, width="stretch"):
             st.session_state["ui_lang"] = code
             st.rerun()
 
     lang = st.session_state["ui_lang"]
+    text = LANDING.get(lang, LANDING["en"])
+    st.markdown(f'<div class="dc-hero"><b>🩺 DermaCare AI</b><h1>{text[0]}</h1><p>{text[1]}</p></div>',
+                unsafe_allow_html=True)
 
-    st.markdown(
-        f"""
-        <div class="dc-rural-hero">
-          <h1>🩺 DermaCare AI</h1>
-          <p>{t(lang, "subtitle")}</p>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    steps = SIMPLE_STEPS.get(lang, SIMPLE_STEPS["en"])
-    step_html = "".join(
-        f"""
-        <div class="dc-step-card">
-          <div class="dc-step-icon">{icon}</div>
-          <div class="dc-step-text">{label}</div>
-        </div>
-        """
-        for icon, label in steps
-    )
-    st.markdown(f'<div class="dc-step-grid">{step_html}</div>', unsafe_allow_html=True)
-
-    badges = TRUST_BADGES.get(lang, TRUST_BADGES["en"])
-    badges_html = "".join(f'<span class="dc-trust-pill">{b}</span>' for b in badges)
-    st.markdown(f'<div class="dc-trust-strip">{badges_html}</div>', unsafe_allow_html=True)
-
-    if st.button(
-        f"▶ {t(lang, 'landing_start_btn')}",
-        type="primary",
-        key="rural_start_btn",
-        width="stretch",
-    ):
+    if st.button(f"▶ {t(lang, 'landing_start_btn')}", type="primary",
+                 key="rural_start_btn", width="stretch"):
         st.session_state["started"] = True
         st.rerun()
 
-    st.warning(t(lang, "disclaimer"))
+    steps = "".join(
+        f'<div class="dc-step-card"><div class="dc-step-icon">{icon}</div><div class="dc-step-text">{label}</div></div>'
+        for icon, label in SIMPLE_STEPS.get(lang, SIMPLE_STEPS["en"]))
+    st.markdown(f'<div class="dc-step-grid">{steps}</div>', unsafe_allow_html=True)
+
+    cards = "".join(f'<div class="dc-card"><b>{text[i]}</b><br>{text[i + 1]}</div>' for i in (3, 5, 7))
+    st.markdown(f'<h3>{text[2]}</h3><div class="dc-cards">{cards}</div>', unsafe_allow_html=True)
+
+    st.warning(f"{t(lang, 'disclaimer')}\n\n{text[9]}")
+    st.caption("Built by Dimpika · AIDA Batch 9, NIELIT East Delhi Center")
     st.stop()
 
 
@@ -373,7 +355,8 @@ def compute_gradcam_overlay(
     """Compute a Grad-CAM overlay over the loaded EfficientNet model."""
     try:
         backbone = next(
-            (layer for layer in _model.layers if isinstance(layer, tf.keras.Model)),
+            (layer for layer in _model.layers if isinstance(layer, tf.keras.Model)
+             and not isinstance(layer, tf.keras.Sequential)),  # skip augmentation
             None,
         )
         if backbone is None:
@@ -458,7 +441,7 @@ def explain_with_groq(
             {"role": "system", "content": system_msg},
             {
                 "role": "user",
-                content": (
+                "content": (
                     f"<user_context>\n{context_blob}\n</user_context>\n\n"
                     f"<user_question>\n{question.strip()[:500]}\n</user_question>"
                 ),
@@ -771,7 +754,7 @@ with tab_predict:
                         matches=matches,
                         warning_signs=warning_signs,
                         confirmed_safe=confirmed_safe,
-                        confidence_threshold=threshold,
+                        confidence_threshold=max(threshold, 0.60),
                         lang=lang,
                     )
                     getattr(st, guidance["level"])(guidance["message"])
