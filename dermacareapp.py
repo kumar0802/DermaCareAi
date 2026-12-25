@@ -112,6 +112,8 @@ st.markdown(
       .dc-badge-mid  { background: rgba(245, 158, 11, 0.16); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.35); }
       .dc-badge-low  { background: rgba(239, 68, 68, 0.16); color: #dc2626; border: 1px solid rgba(239, 68, 68, 0.35); }
 
+      .st-key-dc_ask { position: fixed; right: 1rem; bottom: 4.5rem; z-index: 999; width: auto !important; }
+      .st-key-dc_ask button { border-radius: 999px; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
       [data-testid="stAudioInput"] { width: fit-content; }
       [data-testid="stAudioInputWaveSurfer"] { width: 0 !important; overflow: hidden; }
       [data-testid="stAudioInputWaveformTimeCode"] { display: none; }
@@ -540,6 +542,7 @@ st.title("DermaCare AI")
 st.markdown(f'<p class="dc-subtitle">{t(lang, "subtitle")}</p>', unsafe_allow_html=True)
 
 tab_predict = st.container()
+ask_assistant = None  # set once a photo is uploaded
 
 # ---------------------------------------------------------------------------
 # TAB 1: Predict (3-step guided workflow)
@@ -657,15 +660,18 @@ with tab_predict:
             st.subheader(t(lang, "step2_title"))
             st.caption(t(lang, "step2_privacy"))
 
-            in_col1, in_col2 = st.columns([6, 1], gap="small", vertical_alignment="bottom")
-            with in_col1:
+            icons = st.container(horizontal=True, vertical_alignment="center")
+            type_box = icons.container(width="content")
+            pick_box = icons.container(width="content")
+            mic_box = icons.container(width="content")
+            with type_box, st.popover("⌨️", help=t(lang, "symptom_text_label")):
                 typed = st.text_area(
                     t(lang, "symptom_text_label"),
                     key=f"text_{file_key}",
                     placeholder=t(lang, "symptom_text_ph"),
                     height=100,
                 )
-            with in_col2:
+            with mic_box:
                 audio = st.audio_input(t(lang, "audio_label"), key=f"audio_{file_key}",
                                        label_visibility="collapsed")
 
@@ -700,12 +706,15 @@ with tab_predict:
             elif typed or audio:
                 st.info(t(lang, "extract_offline"))
 
-            chosen_symptoms = st.multiselect(
-                t(lang, "symptom_multi_label"),
-                options=SYMPTOMS,
-                format_func=lambda s: symptom_label(s, lang),
-                key=f"sym_{file_key}",
-            )
+            with pick_box, st.popover("☑️", help=t(lang, "symptom_multi_label")):
+                chosen_symptoms = st.multiselect(
+                    t(lang, "symptom_multi_label"),
+                    options=SYMPTOMS,
+                    format_func=lambda s: symptom_label(s, lang),
+                    key=f"sym_{file_key}",
+                )
+            if chosen_symptoms:
+                st.markdown("✅ " + ", ".join(symptom_label(s, lang) for s in chosen_symptoms))
 
             combined_ranked: list[tuple[str, float]] | None = None
             matches: dict[str, list[str]] = {}
@@ -767,51 +776,52 @@ with tab_predict:
                 else:
                     st.info(t(lang, "otc_need_symptom"))
 
-            st.divider()
-            st.markdown(f"#### {t(lang, 'ai_heading')}")
             reply_key = f"ai_reply_{file_key}_{lang}"
-            if not api_key:
-                st.info(t(lang, "ai_need_key"))
-            else:
-                presets = quick_questions(lang)
-                q_key = f"q_{file_key}_{lang}"
-                if q_key not in st.session_state:
-                    st.session_state[q_key] = presets[0]
 
-                q_cols = st.columns(2)
-                for idx, preset in enumerate(presets):
-                    if q_cols[idx % 2].button(
-                        preset,
-                        key=f"preset_{file_key}_{lang}_{idx}",
+            @st.dialog(t(lang, "ai_heading"), width="large", on_dismiss="rerun")
+            def ask_assistant():
+                if not api_key:
+                    st.info(t(lang, "ai_need_key"))
+                else:
+                    presets = quick_questions(lang)
+                    q_key = f"q_{file_key}_{lang}"
+                    if q_key not in st.session_state:
+                        st.session_state[q_key] = presets[0]
+
+                    q_cols = st.columns(2)
+                    for idx, preset in enumerate(presets):
+                        if q_cols[idx % 2].button(
+                            preset,
+                            key=f"preset_{file_key}_{lang}_{idx}",
+                            width="stretch",
+                        ):
+                            st.session_state[q_key] = preset
+
+                    question = st.text_input(t(lang, "ai_question_label"), key=q_key)
+                    if st.button(
+                        t(lang, "ai_btn"),
+                        type="primary",
+                        key=f"explain_{file_key}_{lang}",
                         width="stretch",
                     ):
-                        st.session_state[q_key] = preset
+                        try:
+                            with st.spinner(t(lang, "ai_spinner")):
+                                reply = explain_with_groq(
+                                    client=get_groq_client(api_key),
+                                    photo_results=top_results,
+                                    combined_results=combined_ranked[:top_k] if combined_ranked else None,
+                                    symptoms=chosen_symptoms,
+                                    warning_signs=warning_signs,
+                                    notes=combined_notes,
+                                    question=question,
+                                    lang=lang,
+                                )
+                            st.session_state[reply_key] = reply
+                        except Exception as exc:
+                            st.error(t(lang, "ai_fail", err=exc))
 
-                question = st.text_input(t(lang, "ai_question_label"), key=q_key)
-                if st.button(
-                    t(lang, "ai_btn"),
-                    type="primary",
-                    key=f"explain_{file_key}_{lang}",
-                    width="stretch",
-                ):
-                    try:
-                        with st.spinner(t(lang, "ai_spinner")):
-                            reply = explain_with_groq(
-                                client=get_groq_client(api_key),
-                                photo_results=top_results,
-                                combined_results=combined_ranked[:top_k] if combined_ranked else None,
-                                symptoms=chosen_symptoms,
-                                warning_signs=warning_signs,
-                                notes=combined_notes,
-                                question=question,
-                                lang=lang,
-                            )
-                        st.session_state[reply_key] = reply
-                    except Exception as exc:
-                        st.error(t(lang, "ai_fail", err=exc))
-
-                if st.session_state.get(reply_key):
-                    st.markdown(st.session_state[reply_key])
+                    if st.session_state.get(reply_key):
+                        st.markdown(st.session_state[reply_key])
 
             st.divider()
             st.markdown(f"#### {t(lang, 'summary_heading')}")
@@ -953,3 +963,8 @@ if perf_col.button(t(lang, "tab_perf"), type="tertiary", key="perf_btn"):
     show_performance()
 if about_col.button(t(lang, "tab_about"), type="tertiary", key="about_btn"):
     show_about()
+
+if ask_assistant:
+    with st.container(key="dc_ask", width="content"):
+        if st.button(f"💬 {t(lang, 'ai_heading')}", type="primary", key="ask_btn"):
+            ask_assistant()
