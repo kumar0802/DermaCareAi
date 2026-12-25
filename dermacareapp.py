@@ -134,126 +134,125 @@ st.markdown(
 # ---------------------------------------------------------------------------
 LANDING_CSS = """
 <style>
-  .dc-rural-hero {
-    background: linear-gradient(135deg, rgba(22, 163, 74, 0.12), rgba(14, 165, 233, 0.10));
-    border: 1.5px solid rgba(22, 163, 74, 0.30);
-    border-radius: 18px;
-    padding: 1.4rem 1rem;
-    text-align: center;
-    margin: 0.75rem 0 1rem 0;
-  }
-  .dc-rural-hero h1 {
-    font-size: clamp(1.75rem, 6vw, 2.3rem);
-    margin: 0 0 0.35rem 0;
-    line-height: 1.2;
-  }
-  .dc-rural-hero p {
-    font-size: clamp(1rem, 3.6vw, 1.12rem);
-    margin: 0;
-    opacity: 0.9;
-  }
-  .dc-step-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 0.6rem;
-    margin: 0.9rem 0 1rem 0;
-  }
-  .dc-step-card {
-    border: 1px solid rgba(128, 128, 128, 0.28);
-    border-radius: 14px;
-    padding: 0.75rem 0.45rem;
-    text-align: center;
-    background: rgba(128, 128, 128, 0.05);
-  }
-  .dc-step-icon {
-    font-size: 1.65rem;
-    line-height: 1.2;
-    margin-bottom: 0.25rem;
-  }
-  .dc-step-text {
-    font-size: 0.88rem;
-    font-weight: 600;
-    line-height: 1.25;
-  }
-  .dc-trust-strip {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.5rem;
-    margin: 0.5rem 0 1rem 0;
-    font-size: 0.86rem;
-    opacity: 0.85;
-  }
-  .dc-trust-pill {
-    border: 1px solid rgba(128, 128, 128, 0.3);
-    border-radius: 999px;
-    padding: 0.22rem 0.7rem;
-  }
-  .stButton > button {
-    min-height: 3.3rem !important;
-    font-size: 1.05rem !important;
-    font-weight: 600 !important;
-    border-radius: 12px !important;
-  }
-  @media (max-width: 480px) {
-    .dc-step-grid { gap: 0.45rem; }
-    .dc-step-text { font-size: 0.82rem; }
-  }
-  .dc-hero { background: #0f4c45; color: #fff; border-radius: 18px; padding: 2rem 1.4rem; margin: 1rem 0; }
-  .dc-hero h1 { color: #fff; font-size: clamp(1.7rem, 6vw, 2.6rem); line-height: 1.3; }
-  .dc-hero p { font-size: 1.1rem; margin: 0; }
-  .dc-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.8rem; margin-bottom: 1rem; }
-  .dc-card { border: 1px solid rgba(128,128,128,0.3); border-radius: 14px; padding: 1rem; }
+  .stApp, [data-testid="stHeader"] { background: #f1f7f4; }
+  .stApp, .stApp h2, .stApp h3 { color: #16302c; }
+  .block-container { max-width: 1040px; }
+  .stButton > button { background: #fff; color: #0f4c45; border: 1px solid #0f4c45; border-radius: 999px; }
+  .stButton > button[kind="primary"] { background: #0f4c45; color: #fff; }
+  .dc-brand { font-weight: 700; font-size: 1.4rem; color: #0f4c45; margin: 0.5rem 0; }
+  .st-key-dc_hero { background: #0f4c45; border-radius: 18px; padding: 3rem 2rem; }
+  .st-key-dc_hero h1, .st-key-dc_hero p { color: #fff; }
+  .st-key-dc_hero h1 { font-size: clamp(1.8rem, 5vw, 3rem); line-height: 1.3; }
+  .st-key-dc_hero button, .st-key-dc_hero button p { color: #0f4c45; font-weight: 700; }
+  .st-key-dc_hero button { background: #fff; padding: 0.8rem 1.8rem; }
+  .dc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
+  .dc-card { background: #fff; border-radius: 16px; padding: 28px; }
+  .dc-card b { display: block; margin-bottom: 8px; font-size: 1.15rem; }
+  .dc-num b { color: #a1461f; }
+  .dc-read { background: #fdf0e4; border-radius: 16px; padding: 28px; margin: 3rem 0 1.5rem; }
 </style>
 """
 
-SIMPLE_STEPS: dict[str, list[tuple[str, str]]] = {
-    "en": [("📸", "1. Take Photo"), ("💬", "2. Tell Symptoms"), ("🩺", "3. Get Guide")],
-    "hi": [("📸", "1. फ़ोटो लें"), ("💬", "2. लक्षण बताएँ"), ("🩺", "3. सलाह पाएँ")],
-    "bn": [("📸", "১. ছবি তুলুন"), ("💬", "২. লক্ষণ বলুন"), ("🩺", "৩. পরামর্শ পান")],
-    "mr": [("📸", "१. फोटो घ्या"), ("💬", "२. लक्षणे सांगा"), ("🩺", "३. सल्ला घ्या")],
-    "ta": [("📸", "1. படம் எடு"), ("💬", "2. அறிகுறி சொல்"), ("🩺", "3. வழிகாட்டு")],
-}
+LANDING: dict[str, dict] = {'en': {'title': 'A first look at your skin problem, from your phone',
+        'intro': 'Take a photo, type or speak your symptoms, and get simple guidance.',
+        'button': 'Try DermaCare AI',
+        'steps_title': 'Three easy steps',
+        'steps': [('1. Take Photo', 'Use a clear, close picture in good light.'),
+                  ('2. Tell Symptoms', 'Type or speak symptoms such as itching, pain or dry skin.'),
+                  ('3. Get Guide', 'See possible conditions and a plain-language explanation.')],
+        'made_title': 'Made to help you decide',
+        'cards': [('16 categories',
+                   'Including acne, eczema, fungal infection and vitiligo, plus normal skin.'),
+                  ('Basic care advice',
+                   'Over-the-counter options for a few mild conditions, only when photo and '
+                   'symptoms agree.'),
+                  ('Knows its limits', 'Warning signs and unclear results point you to a doctor.')],
+        'read_title': 'Please read before using',
+        'safety': 'In testing, the photo model was right about 6 times in 10. Symptom text and '
+                  'voice are sent to an AI service (Groq). Do not include your name.'},
+ 'hi': {'title': 'अपने फ़ोन से त्वचा की समस्या की पहली जाँच',
+        'intro': 'फ़ोटो लें, लक्षण लिखें या बोलें, और आसान सलाह पाएँ।',
+        'button': 'DermaCare AI आज़माएँ',
+        'steps_title': 'तीन आसान कदम',
+        'steps': [('1. फ़ोटो लें', 'अच्छी रोशनी में पास से साफ़ फ़ोटो लें।'),
+                  ('2. लक्षण बताएँ', 'खुजली, दर्द या रूखी त्वचा जैसे लक्षण लिखें या बोलें।'),
+                  ('3. सलाह पाएँ', 'संभावित समस्याएँ और आसान भाषा में जानकारी देखें।')],
+        'made_title': 'फ़ैसला लेने में मदद',
+        'cards': [('16 श्रेणियाँ', 'मुहाँसे, एक्ज़िमा, फंगल संक्रमण, सफ़ेद दाग और सामान्य त्वचा।'),
+                  ('प्राथमिक देखभाल',
+                   'कुछ हल्की समस्याओं के लिए बिना पर्ची वाले विकल्प, केवल जब फ़ोटो और लक्षण मेल '
+                   'खाएँ।'),
+                  ('सीमाएँ पहचानता है',
+                   'खतरे के संकेत या साफ़ नतीजा न होने पर डॉक्टर के पास भेजता है।')],
+        'read_title': 'उपयोग से पहले पढ़ें',
+        'safety': 'जाँच में फ़ोटो मॉडल लगभग 10 में से 6 बार सही था। लक्षणों का टेक्स्ट और आवाज़ AI '
+                  'सेवा (Groq) को भेजे जाते हैं। अपना नाम न बताएँ।'},
+ 'bn': {'title': 'ফোন থেকেই ত্বকের সমস্যার প্রাথমিক ধারণা',
+        'intro': 'ছবি তুলুন, লক্ষণ লিখুন বা বলুন, সহজ পরামর্শ পান।',
+        'button': 'DermaCare AI ব্যবহার করুন',
+        'steps_title': 'তিনটি সহজ ধাপ',
+        'steps': [('১. ছবি তুলুন', 'ভালো আলোতে কাছ থেকে পরিষ্কার ছবি তুলুন।'),
+                  ('২. লক্ষণ বলুন', 'চুলকানি, ব্যথা বা শুষ্ক ত্বকের মতো লক্ষণ লিখুন বা বলুন।'),
+                  ('৩. পরামর্শ পান', 'সম্ভাব্য সমস্যা ও সহজ ভাষায় ব্যাখ্যা দেখুন।')],
+        'made_title': 'সিদ্ধান্ত নিতে সাহায্য',
+        'cards': [('১৬টি বিভাগ', 'ব্রণ, একজিমা, ছত্রাক সংক্রমণ, শ্বেতী এবং স্বাভাবিক ত্বক।'),
+                  ('প্রাথমিক যত্ন',
+                   'কিছু হালকা সমস্যার জন্য প্রেসক্রিপশন ছাড়া বিকল্প, শুধু ছবি ও লক্ষণ মিললে।'),
+                  ('সীমা জানে', 'বিপদের লক্ষণ বা অস্পষ্ট ফলে ডাক্তার দেখাতে বলে।')],
+        'read_title': 'ব্যবহারের আগে পড়ুন',
+        'safety': 'পরীক্ষায় ছবির মডেল প্রায় ১০ বারে ৬ বার ঠিক ছিল। লক্ষণের লেখা ও কণ্ঠ AI '
+                  'পরিষেবায় (Groq) পাঠানো হয়। নিজের নাম দেবেন না।'},
+ 'mr': {'title': 'फोनवरून त्वचेच्या त्रासाची पहिली तपासणी',
+        'intro': 'फोटो घ्या, लक्षणे लिहा किंवा बोला आणि सोपा सल्ला मिळवा.',
+        'button': 'DermaCare AI वापरून पहा',
+        'steps_title': 'तीन सोप्या पायऱ्या',
+        'steps': [('१. फोटो घ्या', 'चांगल्या प्रकाशात जवळून स्पष्ट फोटो घ्या.'),
+                  ('२. लक्षणे सांगा', 'खाज, वेदना किंवा कोरडी त्वचा अशी लक्षणे लिहा किंवा बोला.'),
+                  ('३. सल्ला घ्या', 'संभाव्य त्रास आणि सोप्या भाषेत माहिती पहा.')],
+        'made_title': 'निर्णय घेण्यास मदत',
+        'cards': [('१६ प्रकार', 'मुरुम, एक्झिमा, बुरशी संसर्ग, कोड आणि सामान्य त्वचा.'),
+                  ('प्राथमिक काळजी',
+                   'काही सौम्य त्रासांसाठी चिठ्ठीशिवाय पर्याय, फोटो आणि लक्षणे जुळली तरच.'),
+                  ('मर्यादा ओळखते',
+                   'धोक्याची चिन्हे किंवा अस्पष्ट निकाल असल्यास डॉक्टरकडे पाठवते.')],
+        'read_title': 'वापरण्यापूर्वी वाचा',
+        'safety': 'चाचणीत फोटो मॉडेल सुमारे १० पैकी ६ वेळा बरोबर होते. लक्षणांचा मजकूर आणि आवाज AI '
+                  'सेवेकडे (Groq) पाठवला जातो. आपले नाव सांगू नका.'},
+ 'ta': {'title': 'உங்கள் போனிலிருந்தே தோல் பிரச்சினைக்கான முதல் பார்வை',
+        'intro': 'படம் எடுங்கள், அறிகுறிகளை எழுதுங்கள் அல்லது சொல்லுங்கள், எளிய வழிகாட்டுதல் '
+                 'பெறுங்கள்.',
+        'button': 'DermaCare AI-ஐ முயன்று பாருங்கள்',
+        'steps_title': 'மூன்று எளிய படிகள்',
+        'steps': [('1. படம் எடு', 'நல்ல வெளிச்சத்தில் அருகிலிருந்து தெளிவான படம் எடுங்கள்.'),
+                  ('2. அறிகுறி சொல்',
+                   'அரிப்பு, வலி, வறண்ட தோல் போன்ற அறிகுறிகளை எழுதுங்கள் அல்லது சொல்லுங்கள்.'),
+                  ('3. வழிகாட்டு', 'சாத்தியமான நிலைகளையும் எளிய விளக்கத்தையும் பாருங்கள்.')],
+        'made_title': 'முடிவெடுக்க உதவி',
+        'cards': [('16 வகைகள்',
+                   'முகப்பரு, எக்ஸிமா, பூஞ்சைத் தொற்று, வெண்புள்ளி மற்றும் இயல்பான தோல்.'),
+                  ('அடிப்படைப் பராமரிப்பு',
+                   'சில லேசான பிரச்சினைகளுக்கு மருந்துச்சீட்டு இல்லாத வழிகள், படமும் அறிகுறிகளும் '
+                   'ஒத்துப்போனால் மட்டும்.'),
+                  ('வரம்புகளை அறியும்',
+                   'ஆபத்து அறிகுறி அல்லது தெளிவற்ற முடிவு இருந்தால் மருத்துவரை அணுகச் சொல்லும்.')],
+        'read_title': 'பயன்படுத்தும் முன் படியுங்கள்',
+        'safety': 'சோதனையில் பட மாதிரி 10 இல் சுமார் 6 முறை சரியாக இருந்தது. அறிகுறி உரையும் '
+                  'குரலும் AI சேவைக்கு (Groq) அனுப்பப்படும். உங்கள் பெயரைச் சொல்ல வேண்டாம்.'}}
 
-LANDING: dict[str, list[str]] = {
-    "en": ["A first look at your skin problem, from your phone", "Take a photo, type or speak your symptoms, and get simple guidance.",
-           "Made to help you decide", "16 categories", "Including acne, eczema, fungal infection and vitiligo, plus normal skin.",
-           "Basic care advice", "Over-the-counter options for a few mild conditions, only when photo and symptoms agree.",
-           "Knows its limits", "Warning signs and unclear results point you to a doctor.",
-           "In testing, the photo model was right about 6 times in 10. Symptom text and voice are sent to an AI service (Groq). Do not include your name."],
-    "hi": ["अपने फ़ोन से त्वचा की समस्या की पहली जाँच", "फ़ोटो लें, लक्षण लिखें या बोलें, और आसान सलाह पाएँ।",
-           "फ़ैसला लेने में मदद", "16 श्रेणियाँ", "मुहाँसे, एक्ज़िमा, फंगल संक्रमण, सफ़ेद दाग और सामान्य त्वचा।",
-           "प्राथमिक देखभाल", "कुछ हल्की समस्याओं के लिए बिना पर्ची वाले विकल्प, केवल जब फ़ोटो और लक्षण मेल खाएँ।",
-           "सीमाएँ पहचानता है", "खतरे के संकेत या साफ़ नतीजा न होने पर डॉक्टर के पास भेजता है।",
-           "जाँच में फ़ोटो मॉडल लगभग 10 में से 6 बार सही था। लक्षणों का टेक्स्ट और आवाज़ AI सेवा (Groq) को भेजे जाते हैं। अपना नाम न बताएँ।"],
-    "bn": ["ফোন থেকেই ত্বকের সমস্যার প্রাথমিক ধারণা", "ছবি তুলুন, লক্ষণ লিখুন বা বলুন, সহজ পরামর্শ পান।",
-           "সিদ্ধান্ত নিতে সাহায্য", "১৬টি বিভাগ", "ব্রণ, একজিমা, ছত্রাক সংক্রমণ, শ্বেতী এবং স্বাভাবিক ত্বক।",
-           "প্রাথমিক যত্ন", "কিছু হালকা সমস্যার জন্য প্রেসক্রিপশন ছাড়া বিকল্প, শুধু ছবি ও লক্ষণ মিললে।",
-           "সীমা জানে", "বিপদের লক্ষণ বা অস্পষ্ট ফলে ডাক্তার দেখাতে বলে।",
-           "পরীক্ষায় ছবির মডেল প্রায় ১০ বারে ৬ বার ঠিক ছিল। লক্ষণের লেখা ও কণ্ঠ AI পরিষেবায় (Groq) পাঠানো হয়। নিজের নাম দেবেন না।"],
-    "mr": ["फोनवरून त्वचेच्या त्रासाची पहिली तपासणी", "फोटो घ्या, लक्षणे लिहा किंवा बोला आणि सोपा सल्ला मिळवा.",
-           "निर्णय घेण्यास मदत", "१६ प्रकार", "मुरुम, एक्झिमा, बुरशी संसर्ग, कोड आणि सामान्य त्वचा.",
-           "प्राथमिक काळजी", "काही सौम्य त्रासांसाठी चिठ्ठीशिवाय पर्याय, फोटो आणि लक्षणे जुळली तरच.",
-           "मर्यादा ओळखते", "धोक्याची चिन्हे किंवा अस्पष्ट निकाल असल्यास डॉक्टरकडे पाठवते.",
-           "चाचणीत फोटो मॉडेल सुमारे १० पैकी ६ वेळा बरोबर होते. लक्षणांचा मजकूर आणि आवाज AI सेवेकडे (Groq) पाठवला जातो. आपले नाव सांगू नका."],
-    "ta": ["உங்கள் போனிலிருந்தே தோல் பிரச்சினைக்கான முதல் பார்வை", "படம் எடுங்கள், அறிகுறிகளை எழுதுங்கள் அல்லது சொல்லுங்கள், எளிய வழிகாட்டுதல் பெறுங்கள்.",
-           "முடிவெடுக்க உதவி", "16 வகைகள்", "முகப்பரு, எக்ஸிமா, பூஞ்சைத் தொற்று, வெண்புள்ளி மற்றும் இயல்பான தோல்.",
-           "அடிப்படைப் பராமரிப்பு", "சில லேசான பிரச்சினைகளுக்கு மருந்துச்சீட்டு இல்லாத வழிகள், படமும் அறிகுறிகளும் ஒத்துப்போனால் மட்டும்.",
-           "வரம்புகளை அறியும்", "ஆபத்து அறிகுறி அல்லது தெளிவற்ற முடிவு இருந்தால் மருத்துவரை அணுகச் சொல்லும்.",
-           "சோதனையில் பட மாதிரி 10 இல் சுமார் 6 முறை சரியாக இருந்தது. அறிகுறி உரையும் குரலும் AI சேவைக்கு (Groq) அனுப்பப்படும். உங்கள் பெயரைச் சொல்ல வேண்டாம்."],
-}
+
+def _cards(items, extra: str = "") -> str:
+    body = "".join(f'<div class="dc-card {extra}"><b>{a}</b>{b}</div>' for a, b in items)
+    return f'<div class="dc-grid">{body}</div>'
 
 
 def _render_rural_landing_page() -> None:
-    """Render the landing page and halt until the user taps Start."""
+    """Render the landing page and halt until the user taps the button."""
     # Re-assigning keeps the chosen language after returning Home
     st.session_state["ui_lang"] = st.session_state.get("ui_lang", "hi")
     if st.session_state.get("started", False):
         return
 
     st.markdown(LANDING_CSS, unsafe_allow_html=True)
-    st.markdown("<div style='text-align:center;font-weight:600'>अपनी भाषा चुनें • Choose Language</div>",
-                unsafe_allow_html=True)
     cols = st.columns(len(LANGUAGES))
     for col, (code, label) in zip(cols, LANGUAGES.items()):
         kind = "primary" if st.session_state["ui_lang"] == code else "secondary"
@@ -262,25 +261,24 @@ def _render_rural_landing_page() -> None:
             st.rerun()
 
     lang = st.session_state["ui_lang"]
-    text = LANDING.get(lang, LANDING["en"])
-    st.markdown(f'<div class="dc-hero"><b>🩺 DermaCare AI</b><h1>{text[0]}</h1><p>{text[1]}</p></div>',
-                unsafe_allow_html=True)
+    page = LANDING.get(lang, LANDING["en"])
+    st.markdown('<div class="dc-brand">DermaCare AI</div>', unsafe_allow_html=True)
 
-    if st.button(f"▶ {t(lang, 'landing_start_btn')}", type="primary",
-                 key="rural_start_btn", width="stretch"):
-        st.session_state["started"] = True
-        st.rerun()
+    with st.container(key="dc_hero"):
+        st.markdown(f"<h1>{page['title']}</h1><p>{page['intro']}</p>", unsafe_allow_html=True)
+        if st.button(page["button"], key="rural_start_btn"):
+            st.session_state["started"] = True
+            st.rerun()
 
-    steps = "".join(
-        f'<div class="dc-step-card"><div class="dc-step-icon">{icon}</div><div class="dc-step-text">{label}</div></div>'
-        for icon, label in SIMPLE_STEPS.get(lang, SIMPLE_STEPS["en"]))
-    st.markdown(f'<div class="dc-step-grid">{steps}</div>', unsafe_allow_html=True)
-
-    cards = "".join(f'<div class="dc-card"><b>{text[i]}</b><br>{text[i + 1]}</div>' for i in (3, 5, 7))
-    st.markdown(f'<h3>{text[2]}</h3><div class="dc-cards">{cards}</div>', unsafe_allow_html=True)
-
-    st.warning(f"{t(lang, 'disclaimer')}\n\n{text[9]}")
-    st.caption("Built by Dimpika · AIDA Batch 9, NIELIT East Delhi Center")
+    steps = [(f"{i}. {title.split('. ', 1)[-1]}", text) for i, (title, text) in enumerate(page["steps"], 1)]
+    st.markdown(f"<h2>{page['steps_title']}</h2>" + _cards(steps, "dc-num"), unsafe_allow_html=True)
+    st.markdown(f"<h2>{page['made_title']}</h2>" + _cards(page["cards"]), unsafe_allow_html=True)
+    st.markdown(
+        f'<div class="dc-read"><h3>{page["read_title"]}</h3><p>{t(lang, "disclaimer")}</p>'
+        f'<p>{page["safety"]}</p></div>'
+        "<p>Built by Dimpika · AIDA Batch 9, NIELIT East Delhi Center</p>",
+        unsafe_allow_html=True,
+    )
     st.stop()
 
 
