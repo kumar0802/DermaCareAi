@@ -86,7 +86,7 @@ st.markdown(
       html, body, [class*="css"] {
         font-family: "Inter", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Tamil", "Segoe UI", system-ui, sans-serif;
       }
-      .block-container { padding-top: 1.5rem; padding-bottom: 2.5rem; max-width: 1180px; }
+      .block-container { padding-top: 4.5rem; padding-bottom: 2.5rem; max-width: 1180px; }
       .dc-step {
         display: inline-block;
         font-size: 0.78rem;
@@ -116,7 +116,9 @@ st.markdown(
       .st-key-dc_ask button { border-radius: 999px; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
       .st-key-dc_save { position: fixed; left: 1rem; bottom: 4.5rem; z-index: 999; width: auto !important; }
       .st-key-dc_save button { border-radius: 999px; background: #fff; box-shadow: 0 4px 14px rgba(0,0,0,0.2); }
-      .st-key-dc_save, .st-key-dc_ask { max-width: 45vw; }
+      .st-key-dc_save, .st-key-dc_ask { width: 3.5rem !important; }
+      .st-key-dc_save button, .st-key-dc_ask button { width: 3.5rem; height: 3.5rem; min-height: 3.5rem; padding: 0; border-radius: 50%; }
+      .st-key-dc_save button p, .st-key-dc_ask button p { font-size: 1.5rem; }
       .block-container { padding-bottom: 9rem !important; }
       [data-testid="stAudioInput"] { width: fit-content; }
       [data-testid="stAudioInputWaveSurfer"] { width: 0 !important; overflow: hidden; }
@@ -124,7 +126,7 @@ st.markdown(
 
       @media (max-width: 640px) {
         .block-container {
-          padding-top: 1rem;
+          padding-top: 4.5rem;
           padding-left: 0.9rem;
           padding-right: 0.9rem;
           padding-bottom: 2rem;
@@ -483,44 +485,21 @@ _render_rural_landing_page()
 # ---------------------------------------------------------------------------
 # Sidebar (Language selector + power-user settings)
 # ---------------------------------------------------------------------------
-with st.sidebar:
-    st.title("🩺 DermaCare AI")
-    lang = st.session_state["ui_lang"]
-    st.caption(t(lang, "sidebar_caption"))
+lang = st.session_state["ui_lang"]
+api_key = _get_api_key()
 
-    if st.button("← Home", width="stretch"):
+with st.container(horizontal=True, vertical_alignment="center"):
+    if st.button("🏠", key="home_btn", help="Home"):
         st.session_state["started"] = False
         st.rerun()
-
-    st.divider()
-    st.subheader(t(lang, "sidebar_settings"))
-    top_k = st.slider(t(lang, "top_k_label"), 1, 5, 3)
-    threshold = st.slider(
-        t(lang, "threshold_label"),
-        0.10,
-        0.95,
-        0.60,
-        0.05,
-        help=t(lang, "threshold_help"),
-    )
-    use_tta = st.toggle(
-        t(lang, "tta_label"),
-        value=True,
-        help=t(lang, "tta_help"),
-    )
-    show_gradcam = st.toggle(
-        t(lang, "gradcam_label"),
-        value=False,
-        help=t(lang, "gradcam_help"),
-    )
-
-    st.divider()
-    st.warning(t(lang, "disclaimer"))
-    api_key = _get_api_key()
-    if api_key:
-        st.caption(t(lang, "ai_ready", model=DEFAULT_GROQ_MODEL))
-    else:
-        st.caption(t(lang, "ai_offline"))
+    _language_button()
+    with st.popover("⚙️", help=t(lang, "sidebar_settings")):
+        top_k = st.slider(t(lang, "top_k_label"), 1, 5, 3)
+        threshold = st.slider(t(lang, "threshold_label"), 0.10, 0.95, 0.60, 0.05,
+                              help=t(lang, "threshold_help"))
+        use_tta = st.toggle(t(lang, "tta_label"), value=True, help=t(lang, "tta_help"))
+        show_gradcam = st.toggle(t(lang, "gradcam_label"), value=False,
+                                 help=t(lang, "gradcam_help"))
 
 
 # ---------------------------------------------------------------------------
@@ -541,7 +520,6 @@ if archive_info.get("num_classes") and archive_info["num_classes"] != len(classe
 # ---------------------------------------------------------------------------
 # Main header & tabs
 # ---------------------------------------------------------------------------
-_language_button()
 st.title("DermaCare AI")
 st.markdown(f'<p class="dc-subtitle">{t(lang, "subtitle")}</p>', unsafe_allow_html=True)
 
@@ -841,7 +819,8 @@ with tab_predict:
         )
         with st.container(key="dc_save", width="content"):
             st.download_button(
-                t(lang, "summary_btn"),
+                "💾",
+                help=t(lang, "summary_btn"),
                 data=summary_txt.encode("utf-8"),
                 file_name=f"dermacare_summary_{file_key}_{lang}.txt",
                 mime="text/plain; charset=utf-8",
@@ -963,6 +942,7 @@ def show_about():
 
 
 st.divider()
+st.caption(t(lang, "disclaimer"))
 perf_col, about_col, _ = st.columns([1.3, 1.3, 3])
 if perf_col.button(t(lang, "tab_perf"), type="tertiary", key="perf_btn"):
     show_performance()
@@ -971,5 +951,5 @@ if about_col.button(t(lang, "tab_about"), type="tertiary", key="about_btn"):
 
 if ask_assistant:
     with st.container(key="dc_ask", width="content"):
-        if st.button(f"💬 {t(lang, 'ai_heading')}", type="primary", key="ask_btn"):
+        if st.button("💬", help=t(lang, "ai_heading"), type="primary", key="ask_btn"):
             ask_assistant()
