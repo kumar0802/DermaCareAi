@@ -267,6 +267,50 @@ UI_WORDS = {
 }
 
 
+# privacy note, green, yellow, red, read-aloud button, doctor button
+CARE_WORDS = {
+    "en": ("What you type or say here is sent to an AI service. Don't include your name.",
+           "Home care may be enough. See a doctor if it gets worse or does not improve.",
+           "Show a doctor soon.", "See a doctor today. For trouble breathing, call 112.",
+           "Read aloud", "Find a doctor (eSanjeevani)"),
+    "hi": ("यहाँ लिखी या बोली गई बात AI सेवा को भेजी जाती है। अपना नाम न बताएँ।",
+           "घर पर देखभाल काफ़ी हो सकती है। बढ़े या ठीक न हो तो डॉक्टर को दिखाएँ।",
+           "जल्द डॉक्टर को दिखाएँ।", "आज ही डॉक्टर को दिखाएँ। साँस लेने में तकलीफ़ हो तो 112 पर कॉल करें।",
+           "पढ़कर सुनाएँ", "डॉक्टर खोजें (eSanjeevani)"),
+    "bn": ("এখানে যা লিখবেন বা বলবেন তা AI পরিষেবায় পাঠানো হয়। নিজের নাম দেবেন না।",
+           "বাড়িতে যত্নই যথেষ্ট হতে পারে। বাড়লে বা না কমলে ডাক্তার দেখান।",
+           "শীঘ্রই ডাক্তার দেখান।", "আজই ডাক্তার দেখান। শ্বাসকষ্ট হলে 112 নম্বরে ফোন করুন।",
+           "পড়ে শোনান", "ডাক্তার খুঁজুন (eSanjeevani)"),
+    "mr": ("येथे लिहिलेले किंवा बोललेले AI सेवेकडे पाठवले जाते. आपले नाव सांगू नका.",
+           "घरगुती काळजी पुरेशी असू शकते. त्रास वाढल्यास किंवा बरे न झाल्यास डॉक्टरांना दाखवा.",
+           "लवकर डॉक्टरांना दाखवा.", "आजच डॉक्टरांना दाखवा. श्वास घेण्यास त्रास असल्यास 112 वर कॉल करा.",
+           "वाचून दाखवा", "डॉक्टर शोधा (eSanjeevani)"),
+    "ta": ("இங்கே எழுதுவதும் பேசுவதும் AI சேவைக்கு அனுப்பப்படும். உங்கள் பெயரைச் சொல்ல வேண்டாம்.",
+           "வீட்டுப் பராமரிப்பு போதுமானதாக இருக்கலாம். மோசமானாலோ குணமாகாவிட்டாலோ மருத்துவரைப் பாருங்கள்.",
+           "விரைவில் மருத்துவரைப் பாருங்கள்.", "இன்றே மருத்துவரைப் பாருங்கள். மூச்சுத் திணறல் இருந்தால் 112ஐ அழையுங்கள்.",
+           "வாசித்துக் காட்டு", "மருத்துவரைத் தேடு (eSanjeevani)"),
+}
+SAME_DAY_SIGNS = {"fever", "spreading quickly", "severe pain or swelling",
+                  "blisters in mouth or eyes", "breathing difficulty"}
+
+
+def _read_aloud_button(text: str, lang: str) -> None:
+    """Speak the text with the voice built into the user's browser."""
+    st.html(
+        f"""<button id="dc-speak" style="padding:8px 18px;border-radius:999px;border:1px solid #0f4c45;
+        background:#fff;color:#0f4c45;cursor:pointer">🔊 {CARE_WORDS[lang][4]}</button>
+        <script>
+        document.getElementById("dc-speak").onclick = () => {{
+          const u = new SpeechSynthesisUtterance({json.dumps(text)});
+          u.lang = "{lang}-IN";
+          speechSynthesis.cancel();
+          speechSynthesis.speak(u);
+        }};
+        </script>""",
+        unsafe_allow_javascript=True,
+    )
+
+
 def _set_language(code: str) -> None:
     st.session_state["ui_lang"] = code
 
@@ -644,7 +688,7 @@ with tab_predict:
         with step2_col, st.container(border=True):
             st.markdown(f'<span class="dc-step">{t(lang, "step2")}</span>', unsafe_allow_html=True)
             st.subheader(t(lang, "step2_title"))
-            st.caption(t(lang, "step2_privacy"))
+            st.caption(CARE_WORDS[lang][0])
 
             icons = st.container(horizontal=True, vertical_alignment="center")
             type_box = icons.container(width="content")
@@ -673,20 +717,15 @@ with tab_predict:
                     except Exception as exc:
                         st.error(t(lang, "transcribe_err", err=exc))
 
-                if st.button(
-                    t(lang, "extract_btn"),
-                    key=f"find_{file_key}",
-                    disabled=not (typed or spoken),
-                    width="stretch",
-                ):
+                said = f"{typed} {spoken}".strip()
+                if said and said != st.session_state.get(f"said_{file_key}"):
+                    st.session_state[f"said_{file_key}"] = said
                     try:
                         with st.spinner(t(lang, "extract_spinner")):
-                            extracted = extract_symptoms_with_groq(client, f"{typed} {spoken}")
-                        st.session_state[f"sym_{file_key}"] = extracted
-                        if extracted:
-                            disp = ", ".join(symptom_label(s, lang) for s in extracted)
-                            st.success(t(lang, "extract_ok", n=len(extracted), items=disp))
-                        else:
+                            extracted = extract_symptoms_with_groq(client, said)
+                        current = st.session_state.get(f"sym_{file_key}", [])
+                        st.session_state[f"sym_{file_key}"] = list(dict.fromkeys(current + extracted))
+                        if not extracted:
                             st.info(t(lang, "extract_none"))
                     except Exception as exc:
                         st.error(t(lang, "extract_err", err=exc))
@@ -731,6 +770,8 @@ with tab_predict:
         with step3_col, st.container(border=True):
             st.markdown(f'<span class="dc-step">{t(lang, "step3")}</span>', unsafe_allow_html=True)
             st.subheader(t(lang, "step3_title"))
+            care_box = st.container()
+            guidance = None
 
             warning_signs = st.multiselect(
                 t(lang, "warn_multi_label"),
@@ -762,6 +803,17 @@ with tab_predict:
                         st.caption(t(lang, "otc_pack_caption"))
                 else:
                     st.info(t(lang, "otc_need_symptom"))
+
+            with care_box:
+                if SAME_DAY_SIGNS.intersection(warning_signs):
+                    box, icon, message = st.error, "🔴", CARE_WORDS[lang][3]
+                elif not warning_signs and guidance and guidance["level"] == "success":
+                    box, icon, message = st.success, "🟢", CARE_WORDS[lang][1]
+                else:
+                    box, icon, message = st.warning, "🟡", CARE_WORDS[lang][2]
+                box(f"### {icon} {message}")
+                _read_aloud_button(message, lang)
+                st.link_button(f"🏥 {CARE_WORDS[lang][5]}", "https://esanjeevani.mohfw.gov.in/")
 
             reply_key = f"ai_reply_{file_key}_{lang}"
 
