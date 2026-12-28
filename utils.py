@@ -15,7 +15,9 @@ from typing import Iterable, Sequence
 
 from PIL import Image, ImageOps
 
-# Friendly display labels keyed by canonical classes.json IDs.
+from i18n import class_label, symptom_label, t, warning_label
+
+# Friendly display labels keyed by canonical classes.json IDs (English default).
 DISPLAY_NAMES: dict[str, str] = {
     "Acne": "Acne",
     "Actinic_Keratosis": "Actinic Keratosis",
@@ -36,11 +38,13 @@ DISPLAY_NAMES: dict[str, str] = {
 }
 
 
-def format_class_name(class_id: str) -> str:
+def format_class_name(class_id: str, lang: str = "en") -> str:
     """Convert a canonical class ID from classes.json into a readable label."""
-    if class_id in DISPLAY_NAMES:
-        return DISPLAY_NAMES[class_id]
-    return class_id.replace("_", " ").strip()
+    fallback = DISPLAY_NAMES.get(class_id) or class_id.replace("_", " ").strip()
+    if lang == "en":
+        return fallback
+    localized = class_label(class_id, lang)
+    return localized or fallback
 
 
 def load_image_from_bytes(raw_bytes: bytes) -> Image.Image:
@@ -55,6 +59,7 @@ def assess_image_quality(
     dark_threshold: float = 45.0,
     bright_threshold: float = 220.0,
     blur_threshold: float = 40.0,
+    lang: str = "en",
 ) -> dict:
     """Check basic photo quality heuristics before classification.
 
@@ -95,25 +100,15 @@ def assess_image_quality(
 
     warnings: list[str] = []
     if min(width, height) < min_side:
-        warnings.append(
-            f"Low resolution ({width}×{height}px). Try taking a closer, clearer photo."
-        )
+        warnings.append(t(lang, "q_low_res", w=width, h=height))
     if brightness < dark_threshold:
-        warnings.append(
-            "Photo looks quite dark. Move into bright, indirect natural light."
-        )
+        warnings.append(t(lang, "q_dark"))
     elif brightness > bright_threshold:
-        warnings.append(
-            "Photo looks overexposed or washed out. Avoid direct flash glare."
-        )
+        warnings.append(t(lang, "q_bright"))
     if contrast < 18.0:
-        warnings.append(
-            "Very low contrast detected. Ensure the skin area is clearly visible against lighting."
-        )
+        warnings.append(t(lang, "q_low_contrast"))
     if sharpness < blur_threshold:
-        warnings.append(
-            "Photo may be blurry or out of focus. Hold steady and tap to focus before capturing."
-        )
+        warnings.append(t(lang, "q_blurry"))
 
     return {
         "width": width,
@@ -175,7 +170,8 @@ def inspect_keras_archive(model_path: str | Path) -> dict:
                 cfg = json.loads(z.read("config.json").decode("utf-8"))
                 top_cfg = cfg.get("config", {})
                 info["model_name"] = top_cfg.get("name", "unknown")
-                for layer in top_cfg.get("layers", []):
+                layers = top_cfg.get("layers", [])
+                for layer in layers:
                     cls = layer.get("class_name")
                     lc = layer.get("config", {})
                     if cls == "InputLayer":
@@ -184,8 +180,19 @@ def inspect_keras_archive(model_path: str | Path) -> dict:
                             info["input_shape"] = tuple(shape[1:3])
                     elif cls == "Functional":
                         info["backbone"] = lc.get("name", "unknown")
-                    elif cls == "Dense" and lc.get("name") == "predictions":
-                        info["num_classes"] = lc.get("units")
+                # Prefer a layer named 'predictions', otherwise fall back to the last Dense layer.
+                dense_units = None
+                for layer in layers:
+                    if layer.get("class_name") == "Dense":
+                        lc = layer.get("config", {})
+                        units = lc.get("units")
+                        if isinstance(units, int):
+                            dense_units = units
+                        if lc.get("name") == "predictions" and isinstance(units, int):
+                            info["num_classes"] = units
+                            break
+                if info["num_classes"] is None and dense_units is not None:
+                    info["num_classes"] = dense_units
     except (zipfile.BadZipFile, json.JSONDecodeError, KeyError, OSError):
         pass
 
@@ -200,46 +207,49 @@ def build_summary_text(
     notes: str = "",
     ai_explanation: str = "",
     disclaimer: str = "",
+    lang: str = "en",
 ) -> str:
     """Create a plain-text summary suitable for downloading and sharing with a doctor."""
     timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     lines = [
-        "DermaCare AI — Educational Visit Summary",
-        f"Generated: {timestamp}",
+        t(lang, "sum_title"),
+        t(lang, "sum_generated", ts=timestamp),
         "=" * 48,
     ]
     if disclaimer:
-        lines.extend(["", f"NOTE: {disclaimer}"])
+        lines.extend(["", t(lang, "sum_note", disclaimer=disclaimer)])
 
-    lines.extend(["", "Photo-Only Top Estimates:"])
+    lines.extend(["", t(lang, "sum_photo")])
     for cid, prob in photo_results:
-        lines.append(f"  - {format_class_name(cid)}: {prob:.1%}")
+        lines.append(f"  - {format_class_name(cid, lang)}: {prob:.1%}")
 
     sym_list = list(symptoms)
     if sym_list:
-        lines.extend(["", "Reported Symptoms:", f"  {', '.join(sym_list)}"])
+        sym_display = ", ".join(symptom_label(s, lang) for s in sym_list)
+        lines.extend(["", t(lang, "sum_symptoms"), f"  {sym_display}"])
 
     if combined_results:
-        lines.extend(["", "Combined Photo + Symptom Ranking (heuristic estimate):"])
+        lines.extend(["", t(lang, "sum_combined")])
         for cid, score in combined_results:
-            lines.append(f"  - {format_class_name(cid)}: {score:.1%}")
+            lines.append(f"  - {format_class_name(cid, lang)}: {score:.1%}")
 
     warn_list = list(warning_signs)
     if warn_list:
-        lines.extend(["", "Reported Warning Signs:", f"  {', '.join(warn_list)}"])
+        warn_display = ", ".join(warning_label(w, lang) for w in warn_list)
+        lines.extend(["", t(lang, "sum_warnings"), f"  {warn_display}"])
 
     if notes.strip():
-        lines.extend(["", "Personal Notes / Timeline:", f"  {notes.strip()}"])
+        lines.extend(["", t(lang, "sum_notes"), f"  {notes.strip()}"])
 
     if ai_explanation.strip():
-        lines.extend(["", "AI Educational Explanation:", ai_explanation.strip()])
+        lines.extend(["", t(lang, "sum_ai"), ai_explanation.strip()])
 
     lines.extend([
         "",
-        "Questions you may want to ask a dermatologist:",
-        "  1. Could this be something other than the conditions listed above?",
-        "  2. What tests or close-up checks (such as dermoscopy) are recommended?",
-        "  3. What skin care or treatments are safe for my skin type and history?",
-        "  4. What changes should prompt an earlier follow-up?",
+        t(lang, "sum_questions_hdr"),
+        t(lang, "sum_q1"),
+        t(lang, "sum_q2"),
+        t(lang, "sum_q3"),
+        t(lang, "sum_q4"),
     ])
     return "\n".join(lines) + "\n"
