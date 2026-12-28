@@ -1,103 +1,104 @@
 {
-  "test_accuracy": 0.6036,
-  "test_loss": 1.5594,
-  "macro_f1": 0.568,
+  "test_accuracy": 0.781998348472337,
+  "test_loss": 0.7892839908599854,
+  "macro_f1": 0.7427080533649042,
+  "backbone": "efficientnetb3",
   "classes": {
     "Acne": {
-      "precision": 0.7843,
-      "recall": 0.6154,
-      "f1-score": 0.6897,
-      "support": 65
+      "precision": 0.8695652173913043,
+      "recall": 0.9230769230769231,
+      "f1-score": 0.8955223880597015,
+      "support": 65.0
     },
     "Actinic_Keratosis": {
-      "precision": 0.662,
-      "recall": 0.5663,
-      "f1-score": 0.6104,
-      "support": 83
+      "precision": 0.7875,
+      "recall": 0.7590361445783133,
+      "f1-score": 0.7730061349693251,
+      "support": 83.0
     },
     "Benign_tumors": {
-      "precision": 0.5645,
-      "recall": 0.5785,
-      "f1-score": 0.5714,
-      "support": 121
+      "precision": 0.7795275590551181,
+      "recall": 0.8181818181818182,
+      "f1-score": 0.7983870967741935,
+      "support": 121.0
     },
     "Candidiasis": {
-      "precision": 0.7368,
-      "recall": 0.5185,
-      "f1-score": 0.6087,
-      "support": 27
+      "precision": 0.75,
+      "recall": 0.6666666666666666,
+      "f1-score": 0.7058823529411765,
+      "support": 27.0
     },
     "DrugEruption": {
-      "precision": 0.6667,
-      "recall": 0.5574,
-      "f1-score": 0.6071,
-      "support": 61
+      "precision": 0.7288135593220338,
+      "recall": 0.7049180327868853,
+      "f1-score": 0.7166666666666667,
+      "support": 61.0
     },
     "Eczema": {
-      "precision": 0.5625,
-      "recall": 0.5625,
-      "f1-score": 0.5625,
-      "support": 112
+      "precision": 0.6571428571428571,
+      "recall": 0.8214285714285714,
+      "f1-score": 0.7301587301587301,
+      "support": 112.0
     },
     "Infestations_Bites": {
-      "precision": 0.4364,
-      "recall": 0.4,
-      "f1-score": 0.4174,
-      "support": 60
+      "precision": 0.75,
+      "recall": 0.55,
+      "f1-score": 0.6346153846153846,
+      "support": 60.0
     },
     "Lichen": {
-      "precision": 0.5532,
-      "recall": 0.4262,
-      "f1-score": 0.4815,
-      "support": 61
+      "precision": 0.7692307692307693,
+      "recall": 0.6557377049180327,
+      "f1-score": 0.7079646017699115,
+      "support": 61.0
     },
     "Lupus": {
-      "precision": 0.3871,
-      "recall": 0.3529,
-      "f1-score": 0.3692,
-      "support": 34
+      "precision": 0.5909090909090909,
+      "recall": 0.38235294117647056,
+      "f1-score": 0.4642857142857143,
+      "support": 34.0
     },
     "Moles": {
-      "precision": 0.3235,
-      "recall": 0.55,
-      "f1-score": 0.4074,
-      "support": 40
+      "precision": 0.7045454545454546,
+      "recall": 0.775,
+      "f1-score": 0.7380952380952381,
+      "support": 40.0
     },
     "Psoriasis": {
-      "precision": 0.52,
-      "recall": 0.5909,
-      "f1-score": 0.5532,
-      "support": 88
+      "precision": 0.6808510638297872,
+      "recall": 0.7272727272727273,
+      "f1-score": 0.7032967032967034,
+      "support": 88.0
     },
     "Sun_Sunlight_Damage": {
-      "precision": 0.4857,
-      "recall": 0.5,
-      "f1-score": 0.4928,
-      "support": 34
+      "precision": 0.8695652173913043,
+      "recall": 0.5882352941176471,
+      "f1-score": 0.7017543859649122,
+      "support": 34.0
     },
     "Tinea": {
-      "precision": 0.4054,
-      "recall": 0.5882,
-      "f1-score": 0.48,
-      "support": 102
+      "precision": 0.6822429906542056,
+      "recall": 0.7156862745098039,
+      "f1-score": 0.6985645933014354,
+      "support": 102.0
     },
     "Unknown_Normal": {
-      "precision": 0.9568,
-      "recall": 0.8201,
-      "f1-score": 0.8832,
-      "support": 189
+      "precision": 0.9538461538461539,
+      "recall": 0.9841269841269841,
+      "f1-score": 0.96875,
+      "support": 189.0
     },
     "Vasculitis": {
-      "precision": 0.5085,
-      "recall": 0.5769,
-      "f1-score": 0.5405,
-      "support": 52
+      "precision": 0.6785714285714286,
+      "recall": 0.7307692307692307,
+      "f1-score": 0.7037037037037037,
+      "support": 52.0
     },
     "Vitiligo": {
-      "precision": 0.8333,
-      "recall": 0.7927,
-      "f1-score": 0.8125,
-      "support": 82
+      "precision": 0.9866666666666667,
+      "recall": 0.9024390243902439,
+      "f1-score": 0.9426751592356688,
+      "support": 82.0
     }
   }
 }
